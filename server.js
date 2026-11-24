@@ -29,6 +29,7 @@ app.get('/api/status', async (req, res) => {
         });
     }
 });
+ 
 
 // USER REGISTRATION
 app.post('/api/auth/register', async (req, res) => {
@@ -190,6 +191,42 @@ function authenticateToken(req, res, next) {
     });
 }
 
+app.get('/api/my-orders', authenticateToken, async (req, res) => {
+    try {
+        const [orders] = await db.query(
+            `SELECT
+                orders.id,
+                orders.listing_id,
+                orders.quantity,
+                orders.unit_price,
+                orders.total_amount,
+                orders.status,
+                orders.created_at,
+                listings.title AS chicken_name,
+                listings.chicken_type,
+                users.full_name AS seller_name,
+                users.phone AS seller_phone
+             FROM orders
+             JOIN listings ON orders.listing_id = listings.id
+             JOIN users ON orders.seller_id = users.id
+             WHERE orders.buyer_id = ?
+             ORDER BY orders.created_at DESC`,
+            [req.user.id]
+        );
+
+        res.json({
+            success: true,
+            orders: orders
+        });
+
+    } catch (error) {
+        console.error('My orders error:', error);
+        res.status(500).json({
+            message: 'Unable to retrieve your orders.'
+        });
+    }
+});
+
 // CREATE A CHICKEN LISTING
 app.post('/api/listings', authenticateToken, async (req, res) => {
     try {
@@ -256,6 +293,36 @@ app.post('/api/listings', authenticateToken, async (req, res) => {
 });
 
 
+// GET ALL AVAILABLE CHICKEN LISTINGS
+app.get('/api/listings', authenticateToken, async (req, res) => {
+    try {
+        const [listings] = await db.query(`
+            SELECT
+                listings.*,
+                users.full_name AS seller_name
+            FROM listings
+            JOIN users ON listings.user_id = users.id
+            WHERE listings.status = 'available'
+            ORDER BY listings.created_at DESC
+        `);
+
+        res.status(200).json({
+            success: true,
+            listings: listings
+        });
+
+    } catch (error) {
+        console.error('Fetch Listings Error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve chicken listings.'
+        });
+    }
+});
+
+
+
 // GET LISTINGS CREATED BY THE LOGGED-IN USER
 app.get('/api/my-listings', authenticateToken, async (req, res) => {
     try {
@@ -283,6 +350,184 @@ app.get('/api/my-listings', authenticateToken, async (req, res) => {
     }
 });
 
+
+ // GET DETAILS OF ONE CHICKEN LISTING
+app.get('/api/listings/:id', authenticateToken, async (req, res) => {
+    try {
+        const listingId = Number(req.params.id);
+
+        if (!Number.isInteger(listingId) || listingId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid chicken listing ID.'
+            });
+        }
+
+        const [listings] = await db.query(
+            `SELECT
+                listings.*,
+                users.full_name AS seller_name,
+                users.phone AS seller_phone,
+                users.location AS seller_location
+             FROM listings
+             JOIN users ON listings.user_id = users.id
+             WHERE listings.id = ?
+             AND listings.status = 'available'`,
+            [listingId]
+        );
+
+        if (listings.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Chicken listing not found or no longer available.'
+            });
+        }
+
+        res.json({
+            success: true,
+            listing: listings[0]
+        });
+
+    } catch (error) {
+        console.error('Listing Details Error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve chicken details.'
+        });
+    }
+});
+
+
+ // PLACE A CHICKEN ORDER
+app.post('/api/orders', authenticateToken, async (req, res) => {
+
+    let connection;
+
+    try {
+        const listingId = Number(req.body.listing_id);
+        const orderQuantity = Number(req.body.quantity);
+
+        // Validate order information
+        if (
+            !Number.isInteger(listingId) ||
+            listingId <= 0 ||
+            !Number.isInteger(orderQuantity) ||
+            orderQuantity <= 0
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide a valid listing and quantity.'
+            });
+        }
+
+        connection = await db.getConnection();
+
+        await connection.beginTransaction();
+
+        // Lock listing while processing the order
+        const [listings] = await connection.query(
+            `SELECT id, user_id, price, quantity, status
+             FROM listings
+             WHERE id = ?
+             FOR UPDATE`,
+            [listingId]
+        );
+
+        if (listings.length === 0) {
+            await connection.rollback();
+
+            return res.status(404).json({
+                success: false,
+                message: 'Chicken listing not found.'
+            });
+        }
+
+        const listing = listings[0];
+
+        // Prevent farmers from ordering their own chickens
+        if (Number(listing.user_id) === Number(req.user.id)) {
+            await connection.rollback();
+
+            return res.status(403).json({
+                success: false,
+                message: 'You cannot order your own listing.'
+            });
+        }
+
+        if (
+            listing.status !== 'available' ||
+            Number(listing.quantity) < orderQuantity
+        ) {
+            await connection.rollback();
+
+            return res.status(400).json({
+                success: false,
+                message: 'Requested chicken quantity is unavailable.'
+            });
+        }
+
+        const unitPrice = Number(listing.price);
+        const totalAmount = unitPrice * orderQuantity;
+
+        // Save order in database
+        const [result] = await connection.query(
+            `INSERT INTO orders
+             (listing_id, buyer_id, seller_id, quantity,
+              unit_price, total_amount, status)
+             VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+            [
+                listingId,
+                req.user.id,
+                listing.user_id,
+                orderQuantity,
+                unitPrice,
+                totalAmount
+            ]
+        );
+
+        // Update available chicken quantity
+        const remainingQuantity =
+            Number(listing.quantity) - orderQuantity;
+
+        const newStatus =
+            remainingQuantity === 0 ? 'sold' : 'available';
+
+        await connection.query(
+            `UPDATE listings
+             SET quantity = ?, status = ?
+             WHERE id = ?`,
+            [remainingQuantity, newStatus, listingId]
+        );
+
+        await connection.commit();
+
+        res.status(201).json({
+            success: true,
+            message: 'Your chicken order was placed successfully!',
+            orderId: result.insertId,
+            totalAmount: totalAmount
+        });
+
+    } catch (error) {
+
+        if (connection) {
+            await connection.rollback();
+        }
+
+        console.error('Order Error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Unable to place your order.'
+        });
+
+    } finally {
+        if (connection) {
+            connection.release();
+        }
+    }
+});
 
 
 
@@ -317,6 +562,48 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
         });
     }
 });
+
+
+// =====================================
+// GET CUSTOMER ORDERS
+// =====================================
+
+app.get('/api/my-orders', authenticateToken, async (req, res) => {
+    try {
+        const [orders] = await db.query(
+            `SELECT
+                orders.id,
+                orders.listing_id,
+                orders.quantity,
+                orders.unit_price,
+                orders.total_amount,
+                orders.status,
+                orders.created_at,
+                listings.title AS chicken_name,
+                listings.chicken_type,
+                users.full_name AS seller_name,
+                users.phone AS seller_phone
+             FROM orders
+             JOIN listings ON orders.listing_id = listings.id
+             JOIN users ON orders.seller_id = users.id
+             WHERE orders.buyer_id = ?
+             ORDER BY orders.created_at DESC`,
+            [req.user.id]
+        );
+
+        res.json({
+            success: true,
+            orders: orders
+        });
+
+    } catch (error) {
+        console.error('My orders error:', error);
+        res.status(500).json({
+            message: 'Unable to retrieve your orders.'
+        });
+    }
+});
+
 
 
 // START SERVER

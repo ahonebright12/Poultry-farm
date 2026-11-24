@@ -13,11 +13,10 @@
     <div class="dashboard-layout">
 
         <!-- SIDEBAR -->
-        <aside class="dashboard-sidebar">
-
+        <div id="sidebarContainer">
             <a class="brand" href="#home" aria-label="ChickConnect home">
         <span class="brand-mark">C</span>
-        <span>Chick<span>Connect</span></span>
+        <span>Chic<span>kly</span></span>
       </a>
 
             <nav class="sidebar-menu">
@@ -25,11 +24,11 @@
                     <span>⌂</span> Dashboard
                 </a>
 
-                <a href="index.html#shop" class="sidebar-link">
-                    <span>🛒</span> Browse Chicken
-                </a>
+               <a href="marketplace.html" class="sidebar-link">
+    <span>🛒</span> Browse Marketplace
+      </a>
 
-                <a href="#orders" class="sidebar-link">
+               <a href="my-orders.html" class="sidebar-link">
                     <span>▤</span> My Orders
                 </a>
 
@@ -62,7 +61,7 @@
                 ↪ Logout
             </button>
 
-        </aside>
+        </div>
 
         <!-- MAIN CONTENT -->
         <main class="dashboard-main">
@@ -164,7 +163,7 @@
                         <span>Create Listing →</span>
                     </a>
 
-                    <a href="#orders" class="quick-action-card">
+                    <a href="my-orders.html" class="quick-action-card">
                         <div class="quick-action-icon">📦</div>
                         <h3>My Orders</h3>
                         <p>Keep track of your purchases.</p>
@@ -183,7 +182,7 @@
                             <h2>Recent Orders</h2>
                             <p>Keep track of your latest purchases.</p>
                         </div>
-                        <a href="#orders">View All</a>
+                        <a href="my-orders.html">View All</a>
                     </div>
 
                     <div class="empty-state">
@@ -232,5 +231,6 @@
     </div>
 
     <script src="js/dashboard.js"></script>
+    <script src="js/sidebar.js"></script>
 </body>
 </html>

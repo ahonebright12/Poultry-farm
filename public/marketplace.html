@@ -1,0 +1,89 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Marketplace | CHICKLY</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="dashboard-page marketplace-page">
+
+    <div class="dashboard-layout">
+
+        <!-- SHARED SIDEBAR -->
+        <div id="sidebarContainer"></div>
+
+        <!-- MARKETPLACE CONTENT -->
+        <main class="dashboard-main marketplace-main">
+
+            <section class="marketplace-intro">
+
+                <span class="marketplace-kicker">
+                    CHICKLY MARKETPLACE
+                </span>
+
+                <h1>
+                    Find Fresh, Quality
+                    <span>Chicken</span>
+                </h1>
+
+                <p>
+                    Discover chickens from trusted farmers around you.
+                </p>
+
+                <div class="marketplace-search">
+
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Search chicken or location..."
+                    >
+
+                    <button id="searchBtn">Search</button>
+
+                </div>
+
+            </section>
+
+            <section class="marketplace-content">
+
+                <div class="marketplace-heading">
+
+                    <div>
+                        <h2>Available Chickens</h2>
+
+                        <p>
+                            Explore chicken listings from our farmers.
+                        </p>
+                    </div>
+
+                    <a href="sell.html" class="sell-link">
+                        + Sell Chicken
+                    </a>
+
+                </div>
+
+                <div
+                    id="listingsContainer"
+                    class="marketplace-grid"
+                >
+                    <p>Loading chicken listings...</p>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script src="js/sidebar.js"></script>
+    <script src="js/marketplace.js"></script>
+
+</body>
+</html>

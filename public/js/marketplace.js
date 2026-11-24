@@ -1,0 +1,152 @@
+
+// =====================================
+// CHICKCONNECT MARKETPLACE
+// =====================================
+
+// 1. Check user authentication
+const token = localStorage.getItem('chickconnect_token');
+
+if (!token) {
+    window.location.replace('login.html');
+}
+
+// 2. Get marketplace elements
+const listingsContainer = document.getElementById('listingsContainer');
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+
+// Store all listings retrieved from the database
+let allListings = [];
+
+// 3. Load chicken listings from the database
+async function loadListings() {
+
+    listingsContainer.innerHTML = '<p>Loading chicken listings...</p>';
+
+    try {
+        const response = await fetch('/api/listings', {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Unable to load listings.');
+        }
+
+        // Support either an array or an object containing listings
+        allListings = Array.isArray(data) ? data : data.listings || [];
+
+        displayListings(allListings);
+
+    } catch (error) {
+        console.error('Marketplace error:', error);
+
+        listingsContainer.innerHTML =
+            '<p>Unable to load chicken listings. Please try again.</p>';
+    }
+}
+
+// 4. Display chicken listings
+function displayListings(listings) {
+
+    listingsContainer.innerHTML = '';
+
+    if (!listings.length) {
+        listingsContainer.innerHTML =
+            '<p>No chicken listings available yet.</p>';
+        return;
+    }
+
+    listings.forEach(listing => {
+
+        const card = document.createElement('div');
+        card.className = 'marketplace-card';
+
+        const image = listing.image
+            ? `<img src="${escapeHTML(listing.image)}" alt="Chicken">`
+            : '<div class="chicken-placeholder">🐔</div>';
+
+        card.innerHTML = `
+            ${image}
+
+            <div class="marketplace-card-content">
+                <h3>${escapeHTML(listing.title)}</h3>
+
+                <p>${escapeHTML(listing.chicken_type || 'Chicken')}</p>
+
+                <p>📍 ${escapeHTML(listing.location || 'Location unavailable')}</p>
+
+                <p>Quantity: ${escapeHTML(listing.quantity ?? 'N/A')}</p>
+
+                <h4>${Number(listing.price).toLocaleString()} FCFA</h4>
+
+                <button class="view-listing-btn" type="button">
+                    View Details
+                </button>
+            </div>
+        `;
+
+        const detailsButton = card.querySelector('.view-listing-btn');
+
+       detailsButton.addEventListener('click', () => {
+    window.location.href = `details.html?id=${listing.id}`;
+});
+
+        listingsContainer.appendChild(card);
+    });
+}
+
+// 5. Search chicken by title, type or location
+function searchListings() {
+
+    const searchTerm = searchInput.value.trim().toLowerCase();
+
+    const filteredListings = allListings.filter(listing => {
+
+        const title = (listing.title || '').toLowerCase();
+        const type = (listing.chicken_type || '').toLowerCase();
+        const location = (listing.location || '').toLowerCase();
+
+        return title.includes(searchTerm) ||
+               type.includes(searchTerm) ||
+               location.includes(searchTerm);
+    });
+
+    displayListings(filteredListings);
+}
+
+// 6. Escape HTML to safely display database text
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    })[character]);
+}
+
+// 7. Search button
+searchBtn.addEventListener('click', searchListings);
+
+// Search while typing
+searchInput.addEventListener('input', searchListings);
+
+// 8. Logout
+logoutBtn.addEventListener('click', () => {
+
+    localStorage.removeItem('chickconnect_token');
+    localStorage.removeItem('chickconnect_user');
+
+    window.location.replace('login.html');
+});
+
+// 9. Start marketplace
+if (token) {
+    loadListings();
+}

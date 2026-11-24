@@ -1,68 +1,21 @@
 
 
 
+
 const token = localStorage.getItem('chickconnect_token');
 
-// Protect the dashboard
+// =====================================
+// CHECK LOGIN
+// =====================================
+
 if (!token) {
     window.location.replace('login.html');
-} else {
-
-    // Load saved user information
-    const savedUser = JSON.parse(
-        localStorage.getItem('chickconnect_user') || 'null'
-    );
-
-    if (savedUser) {
-        document.getElementById('userName').textContent =
-            savedUser.full_name || 'User';
-
-        document.getElementById('sidebarUserName').textContent =
-            savedUser.full_name || 'My Account';
-    }
-
-    // Verify the user's session
-    fetch('/api/auth/me', {
-        headers: {
-            'Authorization': `Bearer ${token}`
-        }
-    })
-    .then(async response => {
-        if (!response.ok) {
-            throw new Error('Session expired. Please login again.');
-        }
-
-        return response.json();
-    })
-    .then(data => {
-        const user = data.user;
-
-        document.getElementById('userName').textContent =
-            user.full_name || 'User';
-
-        document.getElementById('sidebarUserName').textContent =
-            user.full_name || 'My Account';
-
-        localStorage.setItem(
-            'chickconnect_user',
-            JSON.stringify(user)
-        );
-
-        // Load this user's chicken listings
-        loadMyListings();
-    })
-    .catch(error => {
-        console.error('Authentication error:', error);
-
-        localStorage.removeItem('chickconnect_token');
-        localStorage.removeItem('chickconnect_user');
-
-        window.location.replace('login.html');
-    });
 }
 
+// =====================================
+// HELPER: ESCAPE HTML
+// =====================================
 
-// Safely display text received from the server
 function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, character => ({
         '&': '&amp;',
@@ -73,33 +26,107 @@ function escapeHTML(value) {
     })[character]);
 }
 
+// =====================================
+// HELPER: API REQUEST
+// =====================================
 
+async function apiRequest(url) {
+    const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json'
+        }
+    });
+
+    const contentType = response.headers.get('content-type') || '';
+
+    if (!contentType.includes('application/json')) {
+        throw new Error(`Invalid server response from ${url}`);
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message || 'Unable to retrieve information.');
+    }
+
+    return data;
+}
+
+// =====================================
+// LOAD USER INFORMATION
+// =====================================
+
+async function loadUserProfile() {
+    try {
+        const savedUser = JSON.parse(
+            localStorage.getItem('chickconnect_user') || 'null'
+        );
+
+        if (savedUser) {
+            displayUser(savedUser);
+        }
+
+        const data = await apiRequest('/api/auth/me');
+
+        if (!data.user) {
+            throw new Error('User information is missing.');
+        }
+
+        displayUser(data.user);
+
+        localStorage.setItem(
+            'chickconnect_user',
+            JSON.stringify(data.user)
+        );
+
+        return true;
+
+    } catch (error) {
+        console.error('Authentication error:', error);
+
+        localStorage.removeItem('chickconnect_token');
+        localStorage.removeItem('chickconnect_user');
+
+        window.location.replace('login.html');
+
+        return false;
+    }
+}
+
+function displayUser(user) {
+    const userName = document.getElementById('userName');
+    const sidebarUserName = document.getElementById('sidebarUserName');
+
+    if (userName) {
+        userName.textContent = user.full_name || 'User';
+    }
+
+    if (sidebarUserName) {
+        sidebarUserName.textContent = user.full_name || 'My Account';
+    }
+}
+
+// =====================================
 // LOAD MY CHICKEN LISTINGS
-async function loadMyListings() {
+// =====================================
 
+async function loadMyListings() {
     const container = document.getElementById('myListingsContainer');
+    const listingCount = document.getElementById('listingsCount');
 
     if (!container) return;
 
     try {
-        const response = await fetch('/api/my-listings', {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.message || 'Unable to load listings.');
-        }
+        const data = await apiRequest('/api/my-listings');
 
         const listings = data.listings || [];
 
-        // Update dashboard listing count
-        const listingCount = document.querySelector(
-            '#listings .dashboard-section-heading'
-        );
+        // Update listing statistics
+        if (listingCount) {
+            listingCount.textContent = listings.length;
+        }
 
         if (listings.length === 0) {
             container.innerHTML = `
@@ -110,80 +137,192 @@ async function loadMyListings() {
                     <a href="sell.html">Create Listing</a>
                 </div>
             `;
-
-        } else {
-
-            container.innerHTML = listings.map(listing => {
-
-                const image = listing.image
-                    ? `<img src="${escapeHTML(listing.image)}"
-                            alt="${escapeHTML(listing.title)}"
-                            class="my-listing-image"
-                            onerror="this.style.display='none'">`
-                    : `<div class="my-listing-placeholder">🐔</div>`;
-
-                const status = escapeHTML(listing.status || 'available');
-
-                return `
-                    <article class="my-listing-card">
-
-                        ${image}
-
-                        <div class="my-listing-details">
-
-                            <h3>${escapeHTML(listing.title)}</h3>
-
-                            <p>
-                                ${escapeHTML(listing.chicken_type)}
-                                · ${escapeHTML(listing.location)}
-                            </p>
-
-                            <strong>
-                                ${Number(listing.price).toLocaleString()}
-                                FCFA
-                            </strong>
-
-                            <small>
-                                Quantity: ${escapeHTML(listing.quantity)}
-                            </small>
-
-                            <span class="listing-status">
-                                ${status}
-                            </span>
-
-                        </div>
-
-                    </article>
-                `;
-            }).join('');
+            return;
         }
 
-        // Update the listing count in the dashboard statistics
-        const statCards = document.querySelectorAll('.stat-card');
+        container.innerHTML = listings.map(listing => {
 
-        if (statCards[1]) {
-            statCards[1].querySelector('h2').textContent =
-                listings.length;
-        }
+            const image = listing.image
+                ? `<img src="${escapeHTML(listing.image)}"
+                        alt="${escapeHTML(listing.title)}"
+                        class="my-listing-image"
+                        onerror="this.style.display='none'">`
+                : `<div class="my-listing-placeholder">🐔</div>`;
+
+            return `
+                <article class="my-listing-card">
+
+                    ${image}
+
+                    <div class="my-listing-details">
+
+                        <h3>${escapeHTML(listing.title)}</h3>
+
+                        <p>
+                            ${escapeHTML(listing.chicken_type)}
+                            · ${escapeHTML(listing.location)}
+                        </p>
+
+                        <strong>
+                            ${Number(listing.price || 0).toLocaleString()}
+                            FCFA
+                        </strong>
+
+                        <small>
+                            Quantity: ${escapeHTML(listing.quantity)}
+                        </small>
+
+                        <span class="listing-status">
+                            ${escapeHTML(listing.status || 'available')}
+                        </span>
+
+                    </div>
+
+                </article>
+            `;
+        }).join('');
 
     } catch (error) {
         console.error('Listings error:', error);
 
         container.innerHTML = `
             <p class="listings-error">
-                Unable to load your listings. Please try again.
+                Unable to load your listings.
+                Please refresh the page.
             </p>
         `;
     }
 }
 
+// =====================================
+// LOAD CUSTOMER ORDERS
+// =====================================
 
+async function loadDashboardOrders() {
+    const container = document.getElementById('recentOrdersContainer');
+    const orderCount = document.getElementById('ordersCount');
+
+    if (!container) return;
+
+    try {
+        const data = await apiRequest('/api/my-orders');
+
+        const orders = data.orders || [];
+
+        // Update total order count
+        if (orderCount) {
+            orderCount.textContent = orders.length;
+        }
+
+        // Empty orders
+        if (orders.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div>📦</div>
+                    <h3>No orders yet</h3>
+                    <p>Your chicken purchases will appear here.</p>
+                    <a href="marketplace.html">Start Shopping</a>
+                </div>
+            `;
+            return;
+        }
+
+        // Display only the three latest orders
+        const recentOrders = orders.slice(0, 3);
+
+        container.innerHTML = recentOrders.map(order => {
+
+            const status = String(
+                order.status || 'pending'
+            ).toLowerCase();
+
+            const orderDate = order.created_at
+                ? new Date(order.created_at).toLocaleDateString()
+                : 'Date unavailable';
+
+            return `
+                <article class="recent-order-card">
+
+                    <div class="recent-order-info">
+
+                        <h3>
+                            ${escapeHTML(order.chicken_name || 'Chicken Order')}
+                        </h3>
+
+                        <p>
+                            Order #${escapeHTML(order.id)}
+                        </p>
+
+                        <small>
+                            Farmer: ${escapeHTML(order.seller_name || 'Not available')}
+                        </small>
+
+                    </div>
+
+                    <div class="recent-order-details">
+
+                        <strong>
+                            ${Number(order.total_amount || 0).toLocaleString()}
+                            FCFA
+                        </strong>
+
+                        <span class="order-status ${escapeHTML(status)}">
+                            ${escapeHTML(status)}
+                        </span>
+
+                        <small>${escapeHTML(orderDate)}</small>
+
+                    </div>
+
+                </article>
+            `;
+        }).join('');
+
+    } catch (error) {
+        console.error('Dashboard orders error:', error);
+
+        container.innerHTML = `
+            <p class="listings-error">
+                Unable to load recent orders.
+                <a href="my-orders.html">View My Orders</a>
+            </p>
+        `;
+    }
+}
+
+// =====================================
 // LOGOUT
-document.getElementById('logoutBtn').addEventListener('click', () => {
+// =====================================
 
-    localStorage.removeItem('chickconnect_token');
-    localStorage.removeItem('chickconnect_user');
+const logoutBtn = document.getElementById('logoutBtn');
 
-    window.location.replace('login.html');
+if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
 
-});
+        localStorage.removeItem('chickconnect_token');
+        localStorage.removeItem('chickconnect_user');
+
+        window.location.replace('login.html');
+    });
+}
+
+// =====================================
+// INITIALIZE DASHBOARD
+// =====================================
+
+async function initializeDashboard() {
+
+    const authenticated = await loadUserProfile();
+
+    if (!authenticated) return;
+
+    // Load orders and listings together
+    await Promise.all([
+        loadDashboardOrders(),
+        loadMyListings()
+    ]);
+}
+
+if (token) {
+    initializeDashboard();
+}

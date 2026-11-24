@@ -99,3 +99,29 @@ if (loginForm) {
         }
     });
 }
+
+// CHICKLY PASSWORD SHOW / HIDE
+
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('.toggle-password');
+
+    if (!button) return;
+
+    const targetId = button.getAttribute('data-target');
+    const passwordInput = document.getElementById(targetId);
+
+    if (!passwordInput) {
+        console.error('Password input not found:', targetId);
+        return;
+    }
+
+    const isHidden = passwordInput.type === 'password';
+
+    passwordInput.type = isHidden ? 'text' : 'password';
+
+    button.textContent = isHidden ? '👁 ' : '👁 ';
+    button.setAttribute(
+        'aria-label',
+        isHidden ? 'Hide password' : 'Show password'
+    );
+});

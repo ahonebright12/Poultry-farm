@@ -1,0 +1,56 @@
+
+document.addEventListener('DOMContentLoaded', async function () {
+
+    const sidebarContainer = document.getElementById('sidebarContainer');
+
+    if (!sidebarContainer) {
+        console.error('Sidebar container not found.');
+        return;
+    }
+
+    try {
+        const response = await fetch('/components/sidebar.html');
+
+        if (!response.ok) {
+            throw new Error('Unable to load shared sidebar.');
+        }
+
+        sidebarContainer.innerHTML = await response.text();
+
+        // Highlight the current page
+        const currentPage = window.location.pathname.split('/').pop();
+
+        document.querySelectorAll('.sidebar-link').forEach(link => {
+            if (link.dataset.page === currentPage) {
+                link.classList.add('active');
+            }
+        });
+
+        // Display saved user name
+        const savedUser = JSON.parse(
+            localStorage.getItem('chickconnect_user') || 'null'
+        );
+
+        const userName = document.getElementById('sidebarUserName');
+
+        if (savedUser && userName) {
+            userName.textContent = savedUser.full_name || 'My Account';
+        }
+
+        // Logout
+        const logoutButton = document.getElementById('logoutBtn');
+
+        logoutButton.addEventListener('click', function () {
+            localStorage.removeItem('chickconnect_token');
+            localStorage.removeItem('chickconnect_user');
+
+            window.location.replace('login.html');
+        });
+
+    } catch (error) {
+        console.error('Sidebar loading error:', error);
+        sidebarContainer.innerHTML =
+            '<p>Unable to load navigation. Please refresh.</p>';
+    }
+
+});
