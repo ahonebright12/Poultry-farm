@@ -350,6 +350,31 @@ app.get('/api/my-listings', authenticateToken, async (req, res) => {
     }
 });
 
+// DELETE A LISTING OWNED BY THE LOGGED-IN USER
+app.delete('/api/listings/:id', authenticateToken, async (req, res) => {
+    try {
+        const listingId = Number(req.params.id);
+
+        if (!Number.isInteger(listingId) || listingId <= 0) {
+            return res.status(400).json({ success: false, message: 'Invalid chicken listing ID.' });
+        }
+
+        const [result] = await db.query(
+            'DELETE FROM listings WHERE id = ? AND user_id = ?',
+            [listingId, req.user.id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: 'Listing not found.' });
+        }
+
+        res.json({ success: true, message: 'Listing deleted successfully.' });
+    } catch (error) {
+        console.error('Delete Listing Error:', error);
+        res.status(500).json({ success: false, message: 'Unable to delete your listing.' });
+    }
+});
+
 
  // GET DETAILS OF ONE CHICKEN LISTING
 app.get('/api/listings/:id', authenticateToken, async (req, res) => {

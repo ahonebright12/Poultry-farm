@@ -1,5 +1,6 @@
 
 
+
 const token = localStorage.getItem('chickconnect_token');
 
 if (!token) {
@@ -27,52 +28,119 @@ async function loadDetails() {
 
         const listing = data.listing || data;
 
+        const price = Number(listing.price) || 0;
+        const availableQuantity = Number(listing.quantity) || 0;
+
+        // Support multiple images if the API provides them.
+        // Fall back to the existing single image field.
+        const images = Array.isArray(listing.images)
+            ? listing.images.filter(image => typeof image === 'string' && image.trim())
+            : [];
+
+        if (listing.image && !images.includes(listing.image)) {
+            images.unshift(listing.image);
+        }
+
         detailsContainer.innerHTML = `
             <div class="product-details-card">
 
-                ${listing.image ? `
-                    <img class="product-image"
-                         src="${escapeHTML(listing.image)}"
-                         alt="${escapeHTML(listing.title)}">
-                ` : `
-                    <div class="product-image chicken-placeholder">
-                        🐔
-                    </div>
-                `}
+                <!-- CHICKEN IMAGES -->
+                <div class="product-gallery">
 
+                    <div class="main-image-container">
+                        ${images.length > 0 ? `
+                            <img
+                                id="mainProductImage"
+                                class="product-image"
+                                src="${escapeHTML(images[0])}"
+                                alt="${escapeHTML(listing.title)}"
+                            >
+                        ` : `
+                            <div class="product-image chicken-placeholder">
+                                🐔
+                            </div>
+                        `}
+                    </div>
+
+                    ${images.length > 1 ? `
+                        <div class="product-thumbnails">
+                            ${images.map((image, index) => `
+                                <button
+                                    type="button"
+                                    class="thumbnail-button ${index === 0 ? 'active' : ''}"
+                                    data-image="${escapeHTML(image)}"
+                                    aria-label="View chicken image ${index + 1}"
+                                >
+                                    <img src="${escapeHTML(image)}"
+                                         alt="Chicken photo ${index + 1}">
+                                </button>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                </div>
+
+                <!-- CHICKEN INFORMATION -->
                 <div class="product-information">
+
+                    <span class="details-category">
+                        ${escapeHTML(listing.chicken_type || 'Chicken')}
+                    </span>
 
                     <h1>${escapeHTML(listing.title)}</h1>
 
-                    <p>${escapeHTML(listing.description || 'No description available.')}</p>
+                    <h2 class="details-price">
+                        ${price.toLocaleString()} FCFA
+                        <small>per chicken</small>
+                    </h2>
 
-                    <p><strong>Chicken Type:</strong>
-                        ${escapeHTML(listing.chicken_type || 'Not specified')}
+                    <div class="details-divider"></div>
+
+                    <h3>About this chicken</h3>
+
+                    <p class="details-description">
+                        ${escapeHTML(listing.description || 'No description available.')}
                     </p>
 
-                    <p><strong>Location:</strong>
-                        ${escapeHTML(listing.location || 'Not specified')}
-                    </p>
+                    <div class="details-info-grid">
 
-                    <h2>${Number(listing.price).toLocaleString()} FCFA</h2>
+                        <div class="details-info-item">
+                            <span>Chicken Type</span>
+                            <strong>${escapeHTML(listing.chicken_type || 'Not specified')}</strong>
+                        </div>
 
-                    <p><strong>Available Quantity:</strong>
-                        ${escapeHTML(listing.quantity)}
-                    </p>
+                        <div class="details-info-item">
+                            <span>Available Quantity</span>
+                            <strong>${availableQuantity.toLocaleString()}</strong>
+                        </div>
 
+                        <div class="details-info-item">
+                            <span>Location</span>
+                            <strong>${escapeHTML(listing.location || 'Not specified')}</strong>
+                        </div>
+
+                    </div>
+
+                    <!-- FARMER INFORMATION -->
                     <div class="seller-information">
                         <h3>Farmer Information</h3>
 
-                        <p><strong>Farmer:</strong>
+                        <p>
+                            <strong>Farmer:</strong>
                             ${escapeHTML(listing.seller_name || 'Farmer')}
                         </p>
 
-                        <p><strong>Phone:</strong>
+                        <p>
+                            <strong>Phone:</strong>
                             ${escapeHTML(listing.seller_phone || 'Not provided')}
                         </p>
                     </div>
 
+                    <!-- ORDER SECTION -->
                     <div class="quantity-section">
+
+                        <h3>Place Your Order</h3>
+
                         <label for="orderQuantity">
                             Quantity to order
                         </label>
@@ -81,26 +149,67 @@ async function loadDetails() {
                             type="number"
                             id="orderQuantity"
                             min="1"
-                            max="${Number(listing.quantity)}"
+                            max="${availableQuantity}"
                             value="1"
-                            ${Number(listing.quantity) < 1 ? 'disabled' : ''}
+                            ${availableQuantity < 1 ? 'disabled' : ''}
                         >
+
+                        <div class="order-total">
+                            <span>Total Amount</span>
+                            <strong id="orderTotal">
+                                ${price.toLocaleString()} FCFA
+                            </strong>
+                        </div>
 
                         <button
                             id="placeOrderBtn"
                             type="button"
-                            ${Number(listing.quantity) < 1 ? 'disabled' : ''}
+                            ${availableQuantity < 1 ? 'disabled' : ''}
                         >
-                            Place Order
+                            ${availableQuantity < 1 ? 'Out of Stock' : 'Place Order'}
                         </button>
 
                         <p id="orderMessage" role="status"></p>
+
                     </div>
 
                 </div>
+
             </div>
         `;
 
+        // Image thumbnail selection
+        document.querySelectorAll('.thumbnail-button').forEach(button => {
+            button.addEventListener('click', function () {
+                const mainImage = document.getElementById('mainProductImage');
+
+                if (mainImage) {
+                    mainImage.src = this.dataset.image;
+                }
+
+                document.querySelectorAll('.thumbnail-button')
+                    .forEach(item => item.classList.remove('active'));
+
+                this.classList.add('active');
+            });
+        });
+
+        // Update total when quantity changes
+        const quantityInput = document.getElementById('orderQuantity');
+        const orderTotal = document.getElementById('orderTotal');
+
+        quantityInput.addEventListener('input', function () {
+            const quantity = Number(this.value);
+
+            const total = Number.isInteger(quantity) && quantity > 0
+                ? price * quantity
+                : 0;
+
+            orderTotal.textContent =
+                `${total.toLocaleString()} FCFA`;
+        });
+
+        // Place order
         document.getElementById('placeOrderBtn')
             .addEventListener('click', () => placeOrder(listing.id));
 
@@ -110,8 +219,10 @@ async function loadDetails() {
     }
 }
 
-// Place an order
+
+// PLACE AN ORDER
 async function placeOrder(id) {
+
     const quantityInput = document.getElementById('orderQuantity');
     const message = document.getElementById('orderMessage');
     const button = document.getElementById('placeOrderBtn');
@@ -120,7 +231,8 @@ async function placeOrder(id) {
     const maximum = Number(quantityInput.max);
 
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > maximum) {
-        message.textContent = `Please enter a quantity between 1 and ${maximum}.`;
+        message.textContent =
+            `Please enter a quantity between 1 and ${maximum}.`;
         return;
     }
 
@@ -159,6 +271,8 @@ async function placeOrder(id) {
     }
 }
 
+
+// HTML SECURITY HELPER
 function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;',
@@ -169,12 +283,17 @@ function escapeHTML(value) {
     })[char]);
 }
 
+
+// LOAD SELECTED LISTING
 if (listingId) {
     loadDetails();
 } else {
-    detailsContainer.innerHTML = '<p>No chicken listing selected.</p>';
+    detailsContainer.innerHTML =
+        '<p>No chicken listing selected.</p>';
 }
 
+
+// LOGOUT
 const logoutBtn = document.getElementById('logoutBtn');
 
 if (logoutBtn) {

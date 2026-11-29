@@ -58,3 +58,22 @@ sellForm.addEventListener('submit', async function (event) {
         sellMessage.style.color = 'red';
     }
 });
+
+const imageInput = document.getElementById("image");
+const imagePreview = document.getElementById("imagePreview");
+const previewText = document.getElementById("previewText");
+
+imageInput.addEventListener("change", function () {
+
+    const file = this.files[0];
+
+    if (file) {
+        imagePreview.src = URL.createObjectURL(file);
+        imagePreview.style.display = "block";
+        previewText.style.display = "none";
+    } else {
+        imagePreview.style.display = "none";
+        previewText.style.display = "block";
+    }
+
+});

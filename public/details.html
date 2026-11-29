@@ -1,41 +1,47 @@
 
 
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chicken Details | CHICKLY</title>
-    <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
+<html lan="eng">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewpoin" content="width=device-width" intial-scale="1.0">
+        <title>Chicken Details| CHICKLY</title>
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+    <body class="dashboard-page" details-page>
 
-    <header class="marketplace-header">
-        <a href="dashboard.html" class="marketplace-logo">
-            <span>Chic<span>kly</span></span>
-        </a>
+        <div class="dashboard-layout">
 
-        <nav>
-            <a href="dashboard.html">Dashboard</a>
-            <a href="marketplace.html" class="active">Marketplace</a>
-            <a href="sell.html">Sell Chicken</a>
-        </nav>
+            <!--SHARED SIDEBAR-->
+            <div id="sidebarContainer"></div>
+            
+            <!--MAIN CONTENT-->
+            <main class="dashboard-main details-main">
 
-        <button id="logoutBtn" type="button">Logout</button>
-    </header>
+                <!--PAGE HEADER-->
+                <div class="details-header">
+                    <div>
+                        <h1>Chicken Details</h1>
+                        <p>Explore chicken information and find the right option for you on
+                         <span style="color: #6825D9; font-weight: 700;">CHICKLY.</span> 
+                         </p>
+                    </div>
 
-    <main class="details-main">
+                </div>
 
-        <a href="marketplace.html" class="details-back">
-            ← Back to Marketplace
-        </a>
+                <!--BACK TO MARKET-->
+                <a href="marketplace.html" class="details-back">
+                     ← Back to marketplace
+                </a>
 
-        <section id="detailsContainer" class="details-container">
-            <p>Loading chicken details...</p>
-        </section>
+                <!--CHICKEN INFORMATION-->
+                <section id=" detailsContainer" class="details-container">
+                    <p>Loading chicken details....</p>
+                </section>
+            </main>
+        </div>
 
-    </main>
-
-    <script src="js/details.js"></script>
-</body>
+        <script src="js/sidebar.js"></script>
+        <script src="js/details.js"></script>
+    </body>
 </html>

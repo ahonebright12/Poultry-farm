@@ -1,61 +1,79 @@
 
 
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>My Orders | CHICKLY</title>
+
     <link rel="stylesheet" href="css/style.css">
 </head>
 
-<body>
+<body class="dashboard-page orders-page">
 
-    <header class="marketplace-header">
-         <a class="brand" href="#home" aria-label="ChickConnect home">
-        <span class="brand-mark">C</span>
-        <span>Chic<span>kly</span></span>
-      </a>
+    <div class="dashboard-layout">
 
-        <nav>
-            <a href="dashboard.html">Dashboard</a>
-            <a href="marketplace.html">Marketplace</a>
-            <a href="my-orders.html" class="active">My Orders</a>
-            <a href="sell.html">Sell Chicken</a>
-        </nav>
+        <!-- SHARED CHICKLY SIDEBAR -->
+        <div id="sidebarContainer"></div>
 
-        <button id="logoutBtn" type="button">Logout</button>
-    </header>
 
-    <main class="orders-main">
+        <!-- MY ORDERS CONTENT -->
+        <main class="dashboard-main orders-main">
 
-        <section class="orders-intro">
-            <span class="marketplace-kicker">YOUR CHICKLY ACCOUNT</span>
-            <h1>My <span>Orders</span></h1>
-            <p>Keep track of your chicken purchases and order progress.</p>
-        </section>
+            <section class="orders-intro">
 
-        <section class="orders-content">
+                <span class="marketplace-kicker">
+                    YOUR CHICKLY ACCOUNT
+                </span>
 
-            <div class="orders-heading">
-                <div>
-                    <h2>Order History</h2>
-                    <p>View and monitor all your orders in one place.</p>
+                <h1>My <span>Orders</span></h1>
+
+                <p>
+                    Keep track of your chicken purchases and order progress.
+                </p>
+
+            </section>
+
+
+            <section class="orders-content">
+
+                <div class="orders-heading">
+
+                    <div>
+                        <h2>Order History</h2>
+
+                        <p>
+                            View and monitor all your orders in one place.
+                        </p>
+                    </div>
+
+                    <a href="marketplace.html" class="browse-orders-btn">
+                        + Browse Chicken
+                    </a>
+
                 </div>
 
-                <a href="marketplace.html" class="browse-orders-btn">
-                    + Browse Chicken
-                </a>
-            </div>
 
-            <div id="ordersContainer" class="orders-grid">
-                <p>Loading your orders...</p>
-            </div>
+                <!-- ORDERS FROM DATABASE -->
+                <div id="ordersContainer" class="orders-grid">
 
-        </section>
+                    <p>Loading your orders...</p>
 
-    </main>
+                </div>
 
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- JAVASCRIPT -->
+    <script src="js/sidebar.js"></script>
     <script src="js/my-orders.js"></script>
 
 </body>

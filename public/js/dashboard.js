@@ -30,12 +30,14 @@ function escapeHTML(value) {
 // HELPER: API REQUEST
 // =====================================
 
-async function apiRequest(url) {
+async function apiRequest(url, options = {}) {
     const response = await fetch(url, {
-        method: 'GET',
+        ...options,
+        method: options.method || 'GET',
         headers: {
             'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json'
+            'Accept': 'application/json',
+            ...(options.headers || {})
         }
     });
 
@@ -178,6 +180,12 @@ async function loadMyListings() {
 
                     </div>
 
+                    <button class="delete-listing-btn" type="button"
+                            data-listing-id="${Number(listing.id)}"
+                            aria-label="Delete ${escapeHTML(listing.title)}">
+                        Delete
+                    </button>
+
                 </article>
             `;
         }).join('');
@@ -193,6 +201,28 @@ async function loadMyListings() {
         `;
     }
 }
+
+async function deleteMyListing(listingId, button) {
+    if (!window.confirm('Delete this listing? This action cannot be undone.')) return;
+
+    button.disabled = true;
+    button.textContent = 'Deleting…';
+
+    try {
+        await apiRequest(`/api/listings/${encodeURIComponent(listingId)}`, { method: 'DELETE' });
+        await loadMyListings();
+    } catch (error) {
+        console.error('Delete listing error:', error);
+        button.disabled = false;
+        button.textContent = 'Delete';
+        window.alert(error.message || 'Unable to delete your listing.');
+    }
+}
+
+document.getElementById('myListingsContainer')?.addEventListener('click', event => {
+    const button = event.target.closest('.delete-listing-btn');
+    if (button) deleteMyListing(button.dataset.listingId, button);
+});
 
 // =====================================
 // LOAD CUSTOMER ORDERS

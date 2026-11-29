@@ -94,7 +94,7 @@
                         and manage your marketplace activities.
                     </p>
 
-                    <a href="index.html#shop" class="welcome-button">
+                    <a href="marketplace.html" class="welcome-button">
                         Browse Chicken →
                     </a>
                 </div>
@@ -111,28 +111,28 @@
                 <article class="stat-card">
                     <div class="stat-icon">▤</div>
                     <p>My Orders</p>
-                    <h2>0</h2>
+                    <h2 id="ordersCount">0</h2>
                     <small>View your purchases</small>
                 </article>
 
                 <article class="stat-card">
                     <div class="stat-icon">▧</div>
                     <p>My Listings</p>
-                    <h2>0</h2>
+                    <h2 id="listingsCount">0</h2>
                     <small>Manage your chickens</small>
                 </article>
 
                 <article class="stat-card">
                     <div class="stat-icon">♡</div>
                     <p>Favorites</p>
-                    <h2>0</h2>
+                    <h2 id="favoritesCount">0</h2>
                     <small>Saved chickens</small>
                 </article>
 
                 <article class="stat-card">
                     <div class="stat-icon">✉</div>
                     <p>Messages</p>
-                    <h2>0</h2>
+                    <h2 id="messagesCount">0</h2>
                     <small>Your conversations</small>
                 </article>
 
@@ -149,7 +149,7 @@
 
                 <div class="quick-actions">
 
-                    <a href="index.html#shop" class="quick-action-card">
+                    <a href="marketplace.html" class="quick-action-card">
                         <div class="quick-action-icon">🛒</div>
                         <h3>Browse Chicken</h3>
                         <p>Discover chickens from local farmers.</p>
@@ -185,11 +185,11 @@
                         <a href="my-orders.html">View All</a>
                     </div>
 
-                    <div class="empty-state">
-                        <div>📦</div>
-                        <h3>No orders yet</h3>
-                        <p>Your chicken purchases will appear here.</p>
-                        <a href="index.html#shop">Start Shopping</a>
+                    <div id="recentOrdersContainer">
+                        <div class="empty-state">
+                            <div>📦</div>
+                            <h3>Loading orders...</h3>
+                        </div>
                     </div>
                 </div>
 
@@ -203,11 +203,7 @@
                     </div>
 
                     <div id="myListingsContainer" class="my-listings-container">
-    <p class="listings-loading">Loading your listings...</p>
-</div>
-                        <h3>No listings yet</h3>
-                        <p>Your published chicken listings will appear here.</p>
-                        <a href="sell.html">Create Listing</a>
+                        <p class="listings-loading">Loading your listings...</p>
                     </div>
                 </div>
 

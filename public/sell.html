@@ -1,105 +1,155 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sell Chicken | Chickly</title>
+    <title>Sell Chicken | CHICKLY</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
 
-    <header class="navbar">
-        <a href="index.html" class="logo">Chickly</a>
+<body class="dashboard-page sell-page">
 
-        <nav>
-            <a href="dashboard.html">Dashboard</a>
-            <a href="index.html">Home</a>
-        </nav>
-    </header>
+    <div class="dashboard-layout">
 
-    <main class="sell-section">
-        <div class="sell-card">
-            <h1>Sell Your Chicken</h1>
-            <p>Share your chicken products with customers on Chickly.</p>
+        <!-- SHARED SIDEBAR -->
+        <div id="sidebarContainer"></div>
 
-            <form id="sellForm">
+        <!-- MAIN CONTENT -->
+        <main class="dashboard-main sell-main">
 
-                <label for="title">Listing Title</label>
+            <div class="sell-header">
+                <div>
+                    <h1>Sell Your Chicken</h1>
+                    <p>List your chickens and connect with customers on <span style="color: #6825D9; font-weight: 650;">CHICKLY.</span></p>
+                </div>
+            </div>
+
+            <div class="sell-content">
+
+                <div class="sell-card">
+
+                    <div class="sell-card-heading">
+                        <h2>Listing Information</h2>
+                        <p>Provide the details of the chicken you want to sell.</p>
+                    </div>
+
+                    <form id="sellForm">
+
+                        <div class="sell-form-group">
+                            <label for="title">Listing Title</label>
+                            <input
+                                type="text"
+                                id="title"
+                                name="title"
+                                placeholder="e.g. Healthy broiler chickens for sale"
+                                required
+                            >
+                        </div>
+
+                        <div class="sell-form-group">
+                            <label for="description">Description</label>
+                            <textarea
+                                id="description"
+                                name="description"
+                                placeholder="Describe your chickens..."
+                                rows="4"
+                            ></textarea>
+                        </div>
+
+                        <div class="sell-form-group">
+                            <label for="chicken_type">Chicken Type</label>
+                            <select id="chicken_type" name="chicken_type" required>
+                                <option value="">Select chicken type</option>
+                                <option value="Broiler">Broiler</option>
+                                <option value="Layer">Layer</option>
+                                <option value="Local Chicken">Local Chicken</option>
+                                <option value="Noiler">Noiler</option>
+                                <option value="Day-old Chicks">Day-old Chicks</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="sell-form-row">
+
+                            <div class="sell-form-group">
+                                <label for="quantity">Quantity Available</label>
+                                <input
+                                    type="number"
+                                    id="quantity"
+                                    name="quantity"
+                                    min="1"
+                                    placeholder="e.g. 50"
+                                    required
+                                >
+                            </div>
+
+                            <div class="sell-form-group">
+                                <label for="price">Price per Chicken (FCFA)</label>
+                                <input
+                                    type="number"
+                                    id="price"
+                                    name="price"
+                                    min="1"
+                                    placeholder="e.g. 5000"
+                                    required
+                                >
+                            </div>
+
+                        </div>
+
+                        <div class="sell-form-group">
+                            <label for="location">Your Location</label>
+                            <input
+                                type="text"
+                                id="location"
+                                name="location"
+                                placeholder="e.g. Douala, Cameroon"
+                                required
+                            >
+                      </div>
+
+                      
+                 <div class="sell-form-group">
+                <label for="image">Chicken Images</label>
+
                 <input
-                    type="text"
-                    id="title"
-                    name="title"
-                    placeholder="e.g. Healthy broiler chickens for sale"
-                    required
-                >
+                   type="file"
+                   id="image"
+                   name="images"
+                   accept="image/*"
+                   multiple
+                   required
+             >
 
-                <label for="description">Description</label>
-                <textarea
-                    id="description"
-                    name="description"
-                    placeholder="Describe your chickens..."
-                    rows="4"
-                ></textarea>
+           <small>Select up to 5 clear pictures of your chickens.</small>
 
-                <label for="chicken_type">Chicken Type</label>
-                <select id="chicken_type" name="chicken_type" required>
-                    <option value="">Select chicken type</option>
-                    <option value="Broiler">Broiler</option>
-                    <option value="Layer">Layer</option>
-                    <option value="Local Chicken">Local Chicken</option>
-                    <option value="Noiler">Noiler</option>
-                    <option value="Day-old Chicks">Day-old Chicks</option>
-                    <option value="Other">Other</option>
-                </select>
+           <div id="imagePreviewContainer" class="image-preview-container">
+           <p id="previewText">Your selected images will appear here.</p>
+        <div id="imagePreviewGallery" class="image-preview-gallery"></div>
+    </div>
+</div>
 
-                <label for="quantity">Quantity Available</label>
-                <input
-                    type="number"
-                    id="quantity"
-                    name="quantity"
-                    min="1"
-                    placeholder="e.g. 50"
-                    required
-                >
+    
+                        <button type="submit" class="sell-button">
+                            Publish Listing
+                        </button>
 
-                <label for="price">Price per Chicken (FCFA)</label>
-                <input
-                    type="number"
-                    id="price"
-                    name="price"
-                    min="1"
-                    placeholder="e.g. 5000"
-                    required
-                >
+                        <p id="sellMessage" role="status"></p>
 
-                <label for="location">Your Location</label>
-                <input
-                    type="text"
-                    id="location"
-                    name="location"
-                    placeholder="e.g. Douala, Cameroon"
-                    required
-                >
+                    </form>
 
-                <label for="image">Chicken Image URL (optional)</label>
-                <input
-                    type="url"
-                    id="image"
-                    name="image"
-                    placeholder="Paste an image URL"
-                >
+                </div>
 
-                <button type="submit" class="sell-button">
-                    Publish Listing
-                </button>
+            </div>
 
-                <p id="sellMessage" role="status"></p>
+        </main>
 
-            </form>
-        </div>
-    </main>
+    </div>
 
+    <script src="js/sidebar.js"></script>
     <script src="js/sell.js"></script>
+
 </body>
 </html>

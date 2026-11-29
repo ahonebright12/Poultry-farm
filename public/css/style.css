@@ -1367,6 +1367,7 @@ h2 {
 
 .dashboard-brand > span:last-child > span {
     color: #B99AFF;
+    
 }
 
 .sidebar-menu {
@@ -1901,6 +1902,29 @@ h2 {
     background: #FAF9FF;
     border: 1px solid #EEEAF8;
     border-radius: 12px;
+}
+
+.delete-listing-btn {
+    margin-left: auto;
+    flex-shrink: 0;
+    padding: 8px 12px;
+    border: 1px solid #E7B7B7;
+    border-radius: 8px;
+    background: #FFF;
+    color: #A83232;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.delete-listing-btn:hover:not(:disabled) {
+    background: #FFF1F1;
+}
+
+.delete-listing-btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
 }
 
 .my-listing-image,
@@ -2774,3 +2798,561 @@ h2 {
     }
 
 }
+
+/* =====================================
+   CHICKLY Order WITH SHARED SIDEBAR
+===================================== */
+
+.orders-page .orders-main {
+    margin-left: 260px;
+    width: calc(100% - 260px);
+    min-height: 100vh;
+    padding: 35px;
+}
+
+/* Keep Orders content responsive */
+@media (max-width: 768px) {
+
+    .orders-page .orders-main {
+        margin-left: 0;
+        width: 100%;
+        padding: 20px;
+    }
+
+}
+
+/* Space between CHICKLY logo and sidebar navigation */
+.dashboard-sidebar .brand {
+    display: flex;
+    margin-bottom: 15px;
+}
+ 
+
+/* =================================
+   CHICKLY SELL PAGE
+================================= */
+
+.sell-page .sell-main {
+    margin-left: 260px;
+    width: calc(100% - 260px);
+    min-height: 100vh;
+    padding: 35px;
+}
+
+.sell-header {
+    margin-bottom: 30px;
+}
+
+.sell-header h1 {
+    color: #321080;
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.sell-header p {
+    color: #777;
+    font-size: 14px;
+}
+
+.sell-content {
+    max-width: 850px;
+}
+
+.sell-card {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(50, 16, 128, 0.06);
+}
+
+.sell-card-heading {
+    margin-bottom: 25px;
+}
+
+.sell-card-heading h2 {
+    color: #321080;
+    font-size: 20px;
+    margin-bottom: 8px;
+}
+
+.sell-card-heading p {
+    color: #888;
+    font-size: 13px;
+}
+
+.sell-form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+    flex: 1;
+}
+
+.sell-form-group label {
+    color: #321080;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.sell-form-group input,
+.sell-form-group textarea,
+.sell-form-group select {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #e4def5;
+    border-radius: 9px;
+    background: #fff;
+    color: #333;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+.sell-form-group input:focus,
+.sell-form-group textarea:focus,
+.sell-form-group select:focus {
+    border-color: #6825D9;
+    box-shadow: 0 0 0 3px rgba(104, 37, 217, 0.08);
+}
+
+.sell-form-group textarea {
+    resize: vertical;
+}
+
+.sell-form-row {
+    display: flex;
+    gap: 20px;
+}
+
+.sell-button {
+    width: 100%;
+    padding: 14px;
+    background: #6825D9;
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.sell-button:hover {
+    background: #321080;
+}
+
+#sellMessage {
+    margin-top: 15px;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* MOBILE RESPONSIVENESS */
+@media (max-width: 768px) {
+
+    .sell-page .sell-main {
+        margin-left: 0;
+        width: 100%;
+        padding: 20px;
+    }
+
+    .sell-card {
+        padding: 20px;
+    }
+
+    .sell-form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+}
+
+/* CHICKEN IMAGE PREVIEW */
+
+.image-preview-container {
+    margin-top: 12px;
+    padding: 15px;
+    border: 2px dashed #d8cef2;
+    border-radius: 12px;
+    background: #F0ECFF;
+    text-align: center;
+}
+
+.image-preview-container img {
+    width: 100%;
+    max-width: 350px;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.image-preview-container p {
+    color: #777;
+    font-size: 13px;
+}
+
+
+/* MULTIPLE CHICKEN IMAGE PREVIEW */
+
+.image-preview-container {
+    margin-top: 12px;
+    padding: 14px;
+    max-width: 500px;
+    min-height: 120px;
+    border: 2px dashed #d8cef2;
+    border-radius: 12px;
+    background: #F0ECFF;
+}
+
+.image-preview-container p {
+    color: #777;
+    font-size: 13px;
+    text-align: center;
+}
+
+.image-preview-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 12px;
+}
+
+.image-preview-gallery img {
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 9px;
+    border: 1px solid #e4def5;
+}
+
+/* =================================
+   CHICKLY CHICKEN DETAILS PAGE
+================================= */
+
+.details-page .details-main{
+    margin-left: 260px;
+    width: cal(100% - 260px);
+    min-height: 100vh;
+    padding: 35px;
+}
+
+.details-header {
+    margin-bottom: 25px
+}
+
+.details-header h1 {
+    color: #321080;
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.details-header p{
+    color: #777;
+    font-size: 14px;
+}
+
+.details-back {
+    display: inline-block;
+    margin-bottom: 25px;
+    color: #6825D9;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.details-back:hover {
+    color: #321080
+}
+
+/*DETAILS CONTENT*/
+.details-container {
+   width: 100%;
+   max-width: 1000px;
+   background: #ffffff; 
+   padding: 30px;
+   border-radius: 16px;
+   box-shadow: 0 4px 20px rgba(50, 16, 128, 0.06);
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 768px) {
+
+    .details-page .details-main {
+        margin-left: 0;
+        width: 100%;
+        padding: 20px;
+    }
+
+    .details-container {
+        padding: 18px;
+    }
+
+    .details-header h1 {
+        font-size: 23px;
+    }
+}
+
+
+/* =================================
+   CHICKLY PRODUCT DETAILS DESIGN
+================================= */
+
+.details-page .details-container {
+    max-width: 1100px;
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(50, 16, 128, 0.06);
+}
+
+.product-details-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 35px;
+    align-items: start;
+}
+
+/* IMAGE GALLERY */
+
+.product-gallery {
+    width: 100%;
+}
+
+.main-image-container {
+    width: 100%;
+    height: 360px;
+    background: #F0ECFF;
+    border-radius: 13px;
+    overflow: hidden;
+}
+
+.product-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.chicken-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 75px;
+}
+
+.product-thumbnails {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.thumbnail-button {
+    width: 75px;
+    height: 70px;
+    padding: 3px;
+    border: 2px solid transparent;
+    background: #F0ECFF;
+    border-radius: 9px;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.thumbnail-button.active {
+    border-color: #6825D9;
+}
+
+.thumbnail-button img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+/* PRODUCT INFORMATION */
+
+.product-information h1 {
+    color: #321080;
+    font-size: 25px;
+    margin: 12px 0;
+}
+
+.details-category {
+    display: inline-block;
+    background: #F0ECFF;
+    color: #6825D9;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.details-price {
+    color: #6825D9;
+    font-size: 25px;
+    margin: 15px 0;
+}
+
+.details-price small {
+    font-size: 13px;
+    color: #888;
+    font-weight: 400;
+}
+
+.details-divider {
+    height: 1px;
+    background: #eee9f7;
+    margin: 20px 0;
+}
+
+.product-information h3 {
+    color: #321080;
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+.details-description {
+    color: #777;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+/* PRODUCT INFORMATION GRID */
+
+.details-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    margin: 22px 0;
+}
+
+.details-info-item {
+    background: #F8F6FF;
+    padding: 14px;
+    border-radius: 10px;
+}
+
+.details-info-item span {
+    display: block;
+    color: #888;
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+.details-info-item strong {
+    color: #321080;
+    font-size: 13px;
+}
+
+/* FARMER INFORMATION */
+
+.seller-information {
+    background: #F0ECFF;
+    padding: 18px;
+    border-radius: 12px;
+    margin: 22px 0;
+}
+
+.seller-information p {
+    color: #666;
+    font-size: 13px;
+    margin: 10px 0;
+}
+
+/* ORDER SECTION */
+
+.quantity-section {
+    border: 1px solid #e9e2f6;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.quantity-section label {
+    display: block;
+    color: #555;
+    font-size: 13px;
+    margin-bottom: 9px;
+}
+
+.quantity-section input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e4def5;
+    border-radius: 8px;
+    outline: none;
+    margin-bottom: 15px;
+}
+
+.quantity-section input:focus {
+    border-color: #6825D9;
+}
+
+.order-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 10px 0 18px;
+    color: #555;
+    font-size: 14px;
+}
+
+.order-total strong {
+    color: #6825D9;
+    font-size: 19px;
+}
+
+.quantity-section button {
+    width: 100%;
+    padding: 14px;
+    background: #6825D9;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.quantity-section button:hover {
+    background: #321080;
+}
+
+.quantity-section button:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+}
+
+#orderMessage {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 900px) {
+    .product-details-card {
+        grid-template-columns: 1fr;
+    }
+
+    .main-image-container {
+        height: 320px;
+    }
+}
+
+@media (max-width: 768px) {
+    .details-page .details-container {
+        padding: 18px;
+    }
+
+    .main-image-container {
+        height: 250px;
+    }
+
+    .product-information h1 {
+        font-size: 21px;
+    }
+}
+
+
+
+ 
