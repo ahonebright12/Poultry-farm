@@ -31,14 +31,16 @@ async function loadDetails() {
         const price = Number(listing.price) || 0;
         const availableQuantity = Number(listing.quantity) || 0;
 
-        // Support multiple images if the API provides them.
-        // Fall back to the existing single image field.
         const images = Array.isArray(listing.images)
             ? listing.images.filter(image => typeof image === 'string' && image.trim())
             : [];
 
         if (listing.image && !images.includes(listing.image)) {
             images.unshift(listing.image);
+        }
+
+        if (!images.length) {
+            images.push('/pic/local.jpg');
         }
 
         detailsContainer.innerHTML = `
@@ -54,6 +56,8 @@ async function loadDetails() {
                                 class="product-image"
                                 src="${escapeHTML(images[0])}"
                                 alt="${escapeHTML(listing.title)}"
+                                decoding="async"
+                                onerror="this.onerror=null;this.src='/pic/local.jpg'"
                             >
                         ` : `
                             <div class="product-image chicken-placeholder">
@@ -72,7 +76,10 @@ async function loadDetails() {
                                     aria-label="View chicken image ${index + 1}"
                                 >
                                     <img src="${escapeHTML(image)}"
-                                         alt="Chicken photo ${index + 1}">
+                                         alt="Chicken photo ${index + 1}"
+                                         loading="lazy"
+                                         decoding="async"
+                                         onerror="this.onerror=null;this.src='/pic/local.jpg'">
                                 </button>
                             `).join('')}
                         </div>
@@ -214,6 +221,7 @@ async function loadDetails() {
             .addEventListener('click', () => placeOrder(listing.id));
 
     } catch (error) {
+        window.showToast(error.message || 'Unable to load chicken details.', 'error');
         detailsContainer.innerHTML =
             `<p>${escapeHTML(error.message)}</p>`;
     }
@@ -231,8 +239,11 @@ async function placeOrder(id) {
     const maximum = Number(quantityInput.max);
 
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > maximum) {
-        message.textContent =
-            `Please enter a quantity between 1 and ${maximum}.`;
+        message.textContent = '';
+        window.showToast(
+            `Please enter a quantity between 1 and ${maximum}.`,
+            'warning'
+        );
         return;
     }
 
@@ -258,14 +269,18 @@ async function placeOrder(id) {
             throw new Error(data.message || 'Order failed.');
         }
 
-        message.textContent =
-            `Order placed successfully! Total: ${Number(data.total_amount).toLocaleString()} FCFA. Check My Orders for your order status.`;
+        message.textContent = '';
+        window.showToast(
+            `Order placed successfully! Total: ${Number(data.total_amount).toLocaleString()} FCFA. Check My Orders for your order status.`,
+            'success'
+        );
 
         button.textContent = 'Order Placed';
         quantityInput.disabled = true;
 
     } catch (error) {
-        message.textContent = error.message;
+        message.textContent = '';
+        window.showToast(error.message || 'Unable to place this order.', 'error');
         button.disabled = false;
         button.textContent = 'Place Order';
     }
@@ -290,6 +305,7 @@ if (listingId) {
 } else {
     detailsContainer.innerHTML =
         '<p>No chicken listing selected.</p>';
+    window.showToast('No chicken listing was selected.', 'warning');
 }
 
 

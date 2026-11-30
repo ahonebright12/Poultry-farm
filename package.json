@@ -70,6 +70,7 @@
     "mime-types": "^2.1.35",
     "minimatch": "^10.2.6",
     "ms": "^2.0.0",
+    "multer": "^2.5.0",
     "mysql2": "^3.24.6",
     "named-placeholders": "^1.1.6",
     "negotiator": "^0.6.3",

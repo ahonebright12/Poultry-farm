@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     } catch (error) {
         console.error('Sidebar loading error:', error);
+        window.showToast(error.message || 'Unable to load navigation.', 'error');
         sidebarContainer.innerHTML =
             '<p>Unable to load navigation. Please refresh.</p>';
     }

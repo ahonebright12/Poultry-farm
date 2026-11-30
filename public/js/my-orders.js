@@ -134,6 +134,7 @@ async function loadMyOrders() {
 
     } catch (error) {
         console.error('My Orders Error:', error);
+        window.showToast(error.message || 'Unable to load your orders.', 'error');
 
         ordersContainer.innerHTML = `
             <div class="empty-orders">

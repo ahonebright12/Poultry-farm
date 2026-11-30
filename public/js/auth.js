@@ -3,6 +3,63 @@
 
 const registerForm = document.getElementById('registerForm');
 const loginForm = document.getElementById('loginForm');
+let fileProtocolNoticeShown = false;
+
+function showFileProtocolNotice(message) {
+    const pageName = loginForm ? 'login' : 'register';
+    message.textContent =
+        `This page was opened as a file and cannot reach the API. ` +
+        `Start the server with "node server.js", then open ` +
+        `http://localhost:3000/${pageName}.html.`;
+    message.style.color = 'red';
+
+    if (!fileProtocolNoticeShown) {
+        window.showToast(message.textContent, 'warning');
+        fileProtocolNoticeShown = true;
+    }
+}
+
+if (window.location.protocol === 'file:') {
+    const message = document.getElementById(
+        loginForm ? 'loginMessage' : 'registerMessage'
+    );
+
+    if (message) {
+        showFileProtocolNotice(message);
+    }
+}
+
+async function readAuthResponse(response) {
+    const responseText = await response.text();
+    let result;
+
+    try {
+        result = JSON.parse(responseText);
+    } catch {
+        const message = responseText.trim();
+        const isHtml = message.startsWith('<');
+
+        throw new Error(
+            message && !isHtml
+                ? message
+                : `The server returned an unexpected response (HTTP ${response.status}).`
+        );
+    }
+
+    if (!result || typeof result !== 'object') {
+        throw new Error(`The server returned an unexpected response (HTTP ${response.status}).`);
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            typeof result.message === 'string' && result.message.trim()
+                ? result.message
+                : `Request failed (HTTP ${response.status}).`
+        );
+    }
+
+    return result;
+}
 
 // REGISTRATION
 if (registerForm) {
@@ -12,6 +69,11 @@ if (registerForm) {
         event.preventDefault();
 
         const message = document.getElementById('registerMessage');
+        if (window.location.protocol === 'file:') {
+            showFileProtocolNotice(message);
+            return;
+        }
+
         const formData = new FormData(registerForm);
 
         const userData = Object.fromEntries(formData.entries());
@@ -27,24 +89,24 @@ if (registerForm) {
                 body: JSON.stringify(userData)
             });
 
-            const result = await response.json();
+            const result = await readAuthResponse(response);
 
-            if (!response.ok) {
-                throw new Error(result.message);
-            }
-
-            message.textContent = result.message;
-            message.style.color = 'green';
-
+            message.textContent = '';
             registerForm.reset();
 
-            setTimeout(() => {
+            const successMessage = result.message || 'Account created successfully!';
+
+            if (window.queueToast(successMessage, 'success')) {
                 window.location.href = 'login.html';
-            }, 1500);
+            } else {
+                window.setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 4000);
+            }
 
         } catch (error) {
-            message.textContent = error.message;
-            message.style.color = 'red';
+            message.textContent = '';
+            window.showToast(error.message || 'Unable to create your account.', 'error');
         }
     });
 }
@@ -58,6 +120,11 @@ if (loginForm) {
         event.preventDefault();
 
         const message = document.getElementById('loginMessage');
+        if (window.location.protocol === 'file:') {
+            showFileProtocolNotice(message);
+            return;
+        }
+
         const formData = new FormData(loginForm);
 
         const loginData = Object.fromEntries(formData.entries());
@@ -73,11 +140,7 @@ if (loginForm) {
                 body: JSON.stringify(loginData)
             });
 
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.message);
-            }
+            const result = await readAuthResponse(response);
 
             // Save login information
             localStorage.setItem('chickconnect_token', result.token);
@@ -86,16 +149,19 @@ if (loginForm) {
                 JSON.stringify(result.user)
             );
 
-            message.textContent = 'Login successful!';
-            message.style.color = 'green';
+            message.textContent = '';
 
-            setTimeout(() => {
+            if (window.queueToast(result.message || 'Login successful!', 'success')) {
                 window.location.href = 'dashboard.html';
-            }, 1000);
+            } else {
+                window.setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 4000);
+            }
 
         } catch (error) {
-            message.textContent = error.message;
-            message.style.color = 'red';
+            message.textContent = '';
+            window.showToast(error.message || 'Unable to log in.', 'error');
         }
     });
 }

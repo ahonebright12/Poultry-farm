@@ -91,6 +91,10 @@ async function loadUserProfile() {
         localStorage.removeItem('chickconnect_token');
         localStorage.removeItem('chickconnect_user');
 
+        window.queueToast(
+            error.message || 'Unable to verify your session. Please sign in again.',
+            'warning'
+        );
         window.location.replace('login.html');
 
         return false;
@@ -144,12 +148,15 @@ async function loadMyListings() {
 
         container.innerHTML = listings.map(listing => {
 
-            const image = listing.image
-                ? `<img src="${escapeHTML(listing.image)}"
-                        alt="${escapeHTML(listing.title)}"
-                        class="my-listing-image"
-                        onerror="this.style.display='none'">`
-                : `<div class="my-listing-placeholder">🐔</div>`;
+            const imageUrl = Array.isArray(listing.images) && listing.images.length
+                ? listing.images[0]
+                : listing.image || '/pic/local.jpg';
+            const image = `<img src="${escapeHTML(imageUrl)}"
+                                alt="${escapeHTML(listing.title)}"
+                                class="my-listing-image"
+                                loading="lazy"
+                                decoding="async"
+                                onerror="this.onerror=null;this.src='/pic/local.jpg'">`;
 
             return `
                 <article class="my-listing-card">
@@ -192,6 +199,7 @@ async function loadMyListings() {
 
     } catch (error) {
         console.error('Listings error:', error);
+        window.showToast(error.message || 'Unable to load your listings.', 'error');
 
         container.innerHTML = `
             <p class="listings-error">
@@ -211,11 +219,12 @@ async function deleteMyListing(listingId, button) {
     try {
         await apiRequest(`/api/listings/${encodeURIComponent(listingId)}`, { method: 'DELETE' });
         await loadMyListings();
+        window.showToast('Listing deleted successfully.', 'success');
     } catch (error) {
         console.error('Delete listing error:', error);
         button.disabled = false;
         button.textContent = 'Delete';
-        window.alert(error.message || 'Unable to delete your listing.');
+        window.showToast(error.message || 'Unable to delete your listing.', 'error');
     }
 }
 
@@ -310,6 +319,7 @@ async function loadDashboardOrders() {
 
     } catch (error) {
         console.error('Dashboard orders error:', error);
+        window.showToast(error.message || 'Unable to load recent orders.', 'error');
 
         container.innerHTML = `
             <p class="listings-error">

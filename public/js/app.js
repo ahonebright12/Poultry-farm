@@ -18,12 +18,8 @@ menuToggle.addEventListener("click", () => nav.classList.toggle("open"));
 
 let cartCount = 0;
 const cartStatus = document.getElementById("cart-status");
-const toast = document.getElementById("toast");
 function notify(message) {
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+  window.showToast(message, "information");
 }
 document.querySelectorAll(".add-btn").forEach(button => {
   button.addEventListener("click", () => {

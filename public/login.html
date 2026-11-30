@@ -49,19 +49,24 @@
                     >
                 </div>
 
-    <div class="password-wrapper">
-    <input
-        type="password"
-        id="password"
-        name="password"
-        placeholder="Enter your password"
-        required
-    >
-
-    <button type="button" class="toggle-password" data-target="password">
-        👁
-    </button>
-</div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="password-wrapper">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            required
+                        >
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            data-target="password"
+                            aria-label="Show password"
+                        >👁</button>
+                    </div>
+                </div>
 
                 <button type="submit" class="auth-button">
                     Login to ChickConnect
@@ -81,6 +86,7 @@
 
     </main>
 
+    <script src="js/toast.js"></script>
     <script src="js/auth.js"></script>
 
 </body>

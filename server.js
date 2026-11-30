@@ -1,17 +1,118 @@
 
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const multer = require('multer');
 const db = require('./config/database')
 
 require('dotenv').config();
 
 const app = express();
 const PORT = 3000;
+const uploadDirectory = path.join(__dirname, 'public', 'uploads');
+const imageExtensions = {
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp'
+};
+
+fs.mkdirSync(uploadDirectory, { recursive: true });
+
+const listingImageUpload = multer({
+    storage: multer.diskStorage({
+        destination: uploadDirectory,
+        filename: (req, file, callback) => {
+            callback(
+                null,
+                `${crypto.randomBytes(8).toString('hex')}${imageExtensions[file.mimetype]}`
+            );
+        }
+    }),
+    limits: {
+        files: 5,
+        fileSize: 5 * 1024 * 1024
+    },
+    fileFilter: (req, file, callback) => {
+        if (!imageExtensions[file.mimetype]) {
+            const error = new Error('Please upload JPG, PNG, or WebP images only.');
+            error.code = 'UNSUPPORTED_IMAGE_TYPE';
+            return callback(error);
+        }
+
+        callback(null, true);
+    }
+});
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+async function removeUploadedImages(files) {
+    await Promise.all((files || []).map(async file => {
+        try {
+            await fs.promises.unlink(file.path);
+        } catch (error) {
+            if (error.code !== 'ENOENT') {
+                console.error('Unable to remove uploaded listing image:', error);
+            }
+        }
+    }));
+}
+
+function handleListingImageUpload(req, res, next) {
+    listingImageUpload.array('images', 5)(req, res, async error => {
+        if (!error) {
+            return next();
+        }
+
+        await removeUploadedImages(req.files);
+
+        if (error instanceof multer.MulterError || error.code === 'UNSUPPORTED_IMAGE_TYPE') {
+            const message = error.code === 'LIMIT_FILE_SIZE'
+                ? 'Each chicken image must be 5 MB or smaller.'
+                : error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE'
+                    ? 'You can upload up to 5 chicken images.'
+                    : error.message;
+
+            return res.status(400).json({ message });
+        }
+
+        console.error('Listing image upload error:', error);
+        return res.status(500).json({ message: 'Unable to upload chicken images.' });
+    });
+}
+
+function getListingImages(imageValue) {
+    if (Array.isArray(imageValue)) {
+        return imageValue.filter(image => typeof image === 'string' && image.trim());
+    }
+
+    if (typeof imageValue !== 'string' || !imageValue.trim()) {
+        return [];
+    }
+
+    try {
+        const parsedImages = JSON.parse(imageValue);
+        if (Array.isArray(parsedImages)) {
+            return parsedImages.filter(image => typeof image === 'string' && image.trim());
+        }
+    } catch (error) {
+        // Existing listings store a single image path rather than a JSON array.
+    }
+
+    return [imageValue];
+}
+
+function normalizeListingImages(listing) {
+    const images = getListingImages(listing.image);
+    return {
+        ...listing,
+        image: images[0] || null,
+        images
+    };
+}
 
 // Test database connection
 app.get('/api/status', async (req, res) => {
@@ -228,7 +329,9 @@ app.get('/api/my-orders', authenticateToken, async (req, res) => {
 });
 
 // CREATE A CHICKEN LISTING
-app.post('/api/listings', authenticateToken, async (req, res) => {
+app.post('/api/listings', authenticateToken, handleListingImageUpload, async (req, res) => {
+    const uploadedFiles = req.files || [];
+
     try {
         const {
             title,
@@ -236,8 +339,7 @@ app.post('/api/listings', authenticateToken, async (req, res) => {
             chicken_type,
             quantity,
             price,
-            location,
-            image
+            location
         } = req.body;
 
         // Validate required fields
@@ -248,14 +350,30 @@ app.post('/api/listings', authenticateToken, async (req, res) => {
             !price ||
             !location
         ) {
+            await removeUploadedImages(uploadedFiles);
             return res.status(400).json({
                 message: 'Please complete all required fields.'
             });
         }
 
         if (Number(quantity) <= 0 || Number(price) <= 0) {
+            await removeUploadedImages(uploadedFiles);
             return res.status(400).json({
                 message: 'Quantity and price must be greater than zero.'
+            });
+        }
+
+        const images = uploadedFiles.length
+            ? uploadedFiles.map(file => `/uploads/${file.filename}`)
+            : getListingImages(req.body.image);
+        const storedImages = images.length > 1
+            ? JSON.stringify(images)
+            : images[0] || null;
+
+        if (typeof storedImages === 'string' && storedImages.length > 255) {
+            await removeUploadedImages(uploadedFiles);
+            return res.status(400).json({
+                message: 'The selected images could not be saved. Please select fewer images.'
             });
         }
 
@@ -273,7 +391,7 @@ app.post('/api/listings', authenticateToken, async (req, res) => {
                 Number(quantity),
                 Number(price),
                 location,
-                image || null
+                storedImages
             ]
         );
 
@@ -284,6 +402,7 @@ app.post('/api/listings', authenticateToken, async (req, res) => {
         });
 
     } catch (error) {
+        await removeUploadedImages(uploadedFiles);
         console.error('Listing Error:', error);
 
         res.status(500).json({
@@ -308,7 +427,7 @@ app.get('/api/listings', authenticateToken, async (req, res) => {
 
         res.status(200).json({
             success: true,
-            listings: listings
+            listings: listings.map(normalizeListingImages)
         });
 
     } catch (error) {
@@ -337,7 +456,7 @@ app.get('/api/my-listings', authenticateToken, async (req, res) => {
 
         res.json({
             success: true,
-            listings: listings
+            listings: listings.map(normalizeListingImages)
         });
 
     } catch (error) {
@@ -410,7 +529,7 @@ app.get('/api/listings/:id', authenticateToken, async (req, res) => {
 
         res.json({
             success: true,
-            listing: listings[0]
+            listing: normalizeListingImages(listings[0])
         });
 
     } catch (error) {

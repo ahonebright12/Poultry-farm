@@ -14,7 +14,6 @@ if (!token) {
 const listingsContainer = document.getElementById('listingsContainer');
 const searchInput = document.getElementById('searchInput');
 const searchBtn = document.getElementById('searchBtn');
-const logoutBtn = document.getElementById('logoutBtn');
 
 // Store all listings retrieved from the database
 let allListings = [];
@@ -45,6 +44,7 @@ async function loadListings() {
 
     } catch (error) {
         console.error('Marketplace error:', error);
+        window.showToast(error.message || 'Unable to load chicken listings.', 'error');
 
         listingsContainer.innerHTML =
             '<p>Unable to load chicken listings. Please try again.</p>';
@@ -67,9 +67,18 @@ function displayListings(listings) {
         const card = document.createElement('div');
         card.className = 'marketplace-card';
 
-        const image = listing.image
-            ? `<img src="${escapeHTML(listing.image)}" alt="Chicken">`
-            : '<div class="chicken-placeholder">🐔</div>';
+        const imageUrl = Array.isArray(listing.images) && listing.images.length
+            ? listing.images[0]
+            : listing.image || '/pic/local.jpg';
+        const image = `
+            <img
+                src="${escapeHTML(imageUrl)}"
+                alt="${escapeHTML(listing.title || 'Chicken listing')}"
+                loading="lazy"
+                decoding="async"
+                onerror="this.onerror=null;this.src='/pic/local.jpg'"
+            >
+        `;
 
         card.innerHTML = `
             ${image}
@@ -137,16 +146,7 @@ searchBtn.addEventListener('click', searchListings);
 // Search while typing
 searchInput.addEventListener('input', searchListings);
 
-// 8. Logout
-logoutBtn.addEventListener('click', () => {
-
-    localStorage.removeItem('chickconnect_token');
-    localStorage.removeItem('chickconnect_user');
-
-    window.location.replace('login.html');
-});
-
-// 9. Start marketplace
+// 8. Start marketplace
 if (token) {
     loadListings();
 }
