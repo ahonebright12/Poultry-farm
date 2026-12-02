@@ -185,7 +185,8 @@ document.addEventListener('click', function (event) {
 
     passwordInput.type = isHidden ? 'text' : 'password';
 
-    button.textContent = isHidden ? '👁 ' : '👁 ';
+    const icon = isHidden ? 'icon-eye-off' : 'icon-eye';
+    button.innerHTML = `<svg class="app-icon" aria-hidden="true"><use href="/icons.svg#${icon}"></use></svg>`;
     button.setAttribute(
         'aria-label',
         isHidden ? 'Hide password' : 'Show password'

@@ -21,29 +21,42 @@ const imageExtensions = {
 
 fs.mkdirSync(uploadDirectory, { recursive: true });
 
+const imageStorage = multer.diskStorage({
+    destination: uploadDirectory,
+    filename: (req, file, callback) => {
+        callback(
+            null,
+            `${crypto.randomBytes(8).toString('hex')}${imageExtensions[file.mimetype]}`
+        );
+    }
+});
+
+function filterImageFile(req, file, callback) {
+    if (!imageExtensions[file.mimetype]) {
+        const error = new Error('Please upload JPG, PNG, or WebP images only.');
+        error.code = 'UNSUPPORTED_IMAGE_TYPE';
+        return callback(error);
+    }
+
+    callback(null, true);
+}
+
 const listingImageUpload = multer({
-    storage: multer.diskStorage({
-        destination: uploadDirectory,
-        filename: (req, file, callback) => {
-            callback(
-                null,
-                `${crypto.randomBytes(8).toString('hex')}${imageExtensions[file.mimetype]}`
-            );
-        }
-    }),
+    storage: imageStorage,
     limits: {
         files: 5,
         fileSize: 5 * 1024 * 1024
     },
-    fileFilter: (req, file, callback) => {
-        if (!imageExtensions[file.mimetype]) {
-            const error = new Error('Please upload JPG, PNG, or WebP images only.');
-            error.code = 'UNSUPPORTED_IMAGE_TYPE';
-            return callback(error);
-        }
+    fileFilter: filterImageFile
+});
 
-        callback(null, true);
-    }
+const profileImageUpload = multer({
+    storage: imageStorage,
+    limits: {
+        files: 1,
+        fileSize: 5 * 1024 * 1024
+    },
+    fileFilter: filterImageFile
 });
 
 app.use(express.json());
@@ -84,6 +97,27 @@ function handleListingImageUpload(req, res, next) {
     });
 }
 
+function handleProfileImageUpload(req, res, next) {
+    profileImageUpload.single('profileImage')(req, res, async error => {
+        if (!error) {
+            return next();
+        }
+
+        await removeUploadedImages(req.file ? [req.file] : req.files);
+
+        if (error instanceof multer.MulterError || error.code === 'UNSUPPORTED_IMAGE_TYPE') {
+            const message = error.code === 'LIMIT_FILE_SIZE'
+                ? 'Your profile photo must be 5 MB or smaller.'
+                : error.message;
+
+            return res.status(400).json({ message });
+        }
+
+        console.error('Profile image upload error:', error);
+        return res.status(500).json({ message: 'Unable to upload your profile photo.' });
+    });
+}
+
 function getListingImages(imageValue) {
     if (Array.isArray(imageValue)) {
         return imageValue.filter(image => typeof image === 'string' && image.trim());
@@ -113,6 +147,23 @@ function normalizeListingImages(listing) {
         images
     };
 }
+
+async function ensureProfileImageColumn() {
+    const [columns] = await db.query(
+        "SHOW COLUMNS FROM users LIKE 'profile_image'"
+    );
+
+    if (columns.length === 0) {
+        await db.query(
+            'ALTER TABLE users ADD COLUMN profile_image VARCHAR(255) NULL'
+        );
+    }
+}
+
+const profileImageSchemaReady = ensureProfileImageColumn();
+profileImageSchemaReady.catch(error => {
+    console.error('Unable to prepare profile photo storage:', error);
+});
 
 // Test database connection
 app.get('/api/status', async (req, res) => {
@@ -199,6 +250,8 @@ app.post('/api/auth/register', async (req, res) => {
 // USER LOGIN
 app.post('/api/auth/login', async (req, res) => {
     try {
+        await profileImageSchemaReady;
+
         const { email, password } = req.body;
 
         if (!email || !password) {
@@ -251,7 +304,8 @@ app.post('/api/auth/login', async (req, res) => {
                 full_name: user.full_name,
                 email: user.email,
                 phone: user.phone,
-                location: user.location
+                location: user.location,
+                profile_image: user.profile_image
             }
         });
 
@@ -324,6 +378,211 @@ app.get('/api/my-orders', authenticateToken, async (req, res) => {
         console.error('My orders error:', error);
         res.status(500).json({
             message: 'Unable to retrieve your orders.'
+        });
+    }
+});
+
+app.get('/api/seller/orders', authenticateToken, async (req, res) => {
+    try {
+        const [orders] = await db.query(
+            `SELECT
+                orders.id,
+                orders.listing_id,
+                orders.quantity,
+                orders.unit_price,
+                orders.total_amount,
+                orders.status,
+                orders.created_at,
+                listings.title AS chicken_name,
+                listings.chicken_type,
+                users.full_name AS buyer_name,
+                users.phone AS buyer_phone
+             FROM orders
+             JOIN listings ON orders.listing_id = listings.id
+             JOIN users ON orders.buyer_id = users.id
+             WHERE orders.seller_id = ?
+             ORDER BY orders.created_at DESC`,
+            [req.user.id]
+        );
+
+        res.json({ success: true, orders });
+    } catch (error) {
+        console.error('Seller orders error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve your incoming orders.'
+        });
+    }
+});
+
+app.patch('/api/seller/orders/:id/status', authenticateToken, async (req, res) => {
+    const orderId = Number(req.params.id);
+    const nextStatus = req.body && req.body.status;
+
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid order ID.'
+        });
+    }
+
+    if (!['accepted', 'cancelled', 'completed'].includes(nextStatus)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Choose a valid order status.'
+        });
+    }
+
+    let connection;
+    let transactionStarted = false;
+    try {
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        transactionStarted = true;
+
+        const [orders] = await connection.query(
+            `SELECT id, listing_id, seller_id, quantity, status
+             FROM orders
+             WHERE id = ?
+             FOR UPDATE`,
+            [orderId]
+        );
+
+        if (orders.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({
+                success: false,
+                message: 'Order not found.'
+            });
+        }
+
+        const order = orders[0];
+        if (Number(order.seller_id) !== Number(req.user.id)) {
+            await connection.rollback();
+            return res.status(403).json({
+                success: false,
+                message: 'You can only manage orders for your listings.'
+            });
+        }
+
+        const currentStatus = String(order.status || 'pending');
+        const canAcceptOrCancel =
+            currentStatus === 'pending' &&
+            ['accepted', 'cancelled'].includes(nextStatus);
+        const canComplete =
+            currentStatus === 'accepted' && nextStatus === 'completed';
+
+        if (!canAcceptOrCancel && !canComplete) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: `An order cannot be changed from ${currentStatus} to ${nextStatus}.`
+            });
+        }
+
+        if (nextStatus === 'cancelled') {
+            const [listings] = await connection.query(
+                'SELECT id FROM listings WHERE id = ? FOR UPDATE',
+                [order.listing_id]
+            );
+
+            if (listings.length === 0) {
+                await connection.rollback();
+                return res.status(409).json({
+                    success: false,
+                    message: 'The listing no longer exists, so its reserved quantity cannot be restored.'
+                });
+            }
+
+            await connection.query(
+                `UPDATE listings
+                 SET quantity = quantity + ?,
+                     status = IF(status = 'sold', 'available', status)
+                 WHERE id = ?`,
+                [order.quantity, order.listing_id]
+            );
+        }
+
+        const statusCondition = order.status == null
+            ? 'status IS NULL'
+            : 'status = ?';
+        const expectedStatus = order.status == null ? [] : [order.status];
+        const [result] = await connection.query(
+            `UPDATE orders
+             SET status = ?
+             WHERE id = ? AND seller_id = ? AND ${statusCondition}`,
+            [nextStatus, orderId, req.user.id, ...expectedStatus]
+        );
+
+        if (result.affectedRows !== 1) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: 'The order changed before this update could be saved. Refresh and try again.'
+            });
+        }
+
+        await connection.commit();
+        transactionStarted = false;
+        res.json({
+            success: true,
+            message: `Order ${nextStatus} successfully.`,
+            orderId,
+            status: nextStatus
+        });
+    } catch (error) {
+        if (connection && transactionStarted) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Seller order transaction rollback error:', rollbackError);
+            }
+        }
+
+        console.error('Update seller order error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to update this order.'
+        });
+    } finally {
+        if (connection) {
+            connection.release();
+        }
+    }
+});
+
+// DELETE SELECTED ORDERS OWNED BY THE LOGGED-IN CUSTOMER
+app.delete('/api/orders', authenticateToken, async (req, res) => {
+    try {
+        const ids = Array.isArray(req.body.ids)
+            ? [...new Set(req.body.ids.map(Number).filter(id => Number.isInteger(id) && id > 0))]
+            : [];
+
+        if (ids.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select at least one order to delete.'
+            });
+        }
+
+        const placeholders = ids.map(() => '?').join(', ');
+        const [result] = await db.query(
+            `DELETE FROM orders
+             WHERE buyer_id = ?
+             AND id IN (${placeholders})`,
+            [req.user.id, ...ids]
+        );
+
+        res.json({
+            success: true,
+            deletedCount: result.affectedRows,
+            message: `${result.affectedRows} order${result.affectedRows === 1 ? '' : 's'} deleted successfully.`
+        });
+    } catch (error) {
+        console.error('Delete Orders Error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to delete selected orders.'
         });
     }
 });
@@ -415,10 +674,13 @@ app.post('/api/listings', authenticateToken, handleListingImageUpload, async (re
 // GET ALL AVAILABLE CHICKEN LISTINGS
 app.get('/api/listings', authenticateToken, async (req, res) => {
     try {
+        await profileImageSchemaReady;
+
         const [listings] = await db.query(`
             SELECT
                 listings.*,
-                users.full_name AS seller_name
+                users.full_name AS seller_name,
+                users.profile_image AS seller_profile_image
             FROM listings
             JOIN users ON listings.user_id = users.id
             WHERE listings.status = 'available'
@@ -498,6 +760,8 @@ app.delete('/api/listings/:id', authenticateToken, async (req, res) => {
  // GET DETAILS OF ONE CHICKEN LISTING
 app.get('/api/listings/:id', authenticateToken, async (req, res) => {
     try {
+        await profileImageSchemaReady;
+
         const listingId = Number(req.params.id);
 
         if (!Number.isInteger(listingId) || listingId <= 0) {
@@ -512,7 +776,8 @@ app.get('/api/listings/:id', authenticateToken, async (req, res) => {
                 listings.*,
                 users.full_name AS seller_name,
                 users.phone AS seller_phone,
-                users.location AS seller_location
+                users.location AS seller_location,
+                users.profile_image AS seller_profile_image
              FROM listings
              JOIN users ON listings.user_id = users.id
              WHERE listings.id = ?
@@ -679,9 +944,10 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
 app.get('/api/auth/me', authenticateToken, async (req, res) => {
 
     try {
+        await profileImageSchemaReady;
 
         const [users] = await db.query(
-            `SELECT id, full_name, email, phone, location
+            `SELECT id, full_name, email, phone, location, profile_image
              FROM users WHERE id = ?`,
             [req.user.id]
         );
@@ -706,6 +972,72 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
         });
     }
 });
+
+app.post(
+    '/api/auth/profile-image',
+    authenticateToken,
+    handleProfileImageUpload,
+    async (req, res) => {
+        try {
+            await profileImageSchemaReady;
+
+            if (!req.file) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Choose a profile photo to upload.'
+                });
+            }
+
+            const [users] = await db.query(
+                'SELECT profile_image FROM users WHERE id = ?',
+                [req.user.id]
+            );
+
+            if (users.length === 0) {
+                await removeUploadedImages([req.file]);
+                return res.status(404).json({
+                    success: false,
+                    message: 'User account not found.'
+                });
+            }
+
+            const profileImage = `/uploads/${req.file.filename}`;
+            await db.query(
+                'UPDATE users SET profile_image = ? WHERE id = ?',
+                [profileImage, req.user.id]
+            );
+
+            const previousImage = users[0].profile_image;
+            const previousFilename = typeof previousImage === 'string'
+                ? previousImage.match(/^\/uploads\/([a-f0-9]{16}\.(?:jpg|png|webp))$/i)
+                : null;
+
+            if (previousFilename) {
+                await removeUploadedImages([{
+                    path: path.join(uploadDirectory, previousFilename[1])
+                }]);
+            }
+
+            res.json({
+                success: true,
+                message: 'Profile photo updated successfully.',
+                user: {
+                    profile_image: profileImage
+                }
+            });
+        } catch (error) {
+            if (req.file) {
+                await removeUploadedImages([req.file]);
+            }
+
+            console.error('Profile image update error:', error);
+            res.status(500).json({
+                success: false,
+                message: 'Unable to update your profile photo.'
+            });
+        }
+    }
+);
 
 
 // =====================================

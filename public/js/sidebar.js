@@ -37,6 +37,10 @@ document.addEventListener('DOMContentLoaded', async function () {
             userName.textContent = savedUser.full_name || 'My Account';
         }
 
+        if (typeof window.renderProfileAvatars === 'function') {
+            window.renderProfileAvatars(savedUser || {});
+        }
+
         // Logout
         const logoutButton = document.getElementById('logoutBtn');
 

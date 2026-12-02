@@ -112,6 +112,10 @@ function displayUser(user) {
     if (sidebarUserName) {
         sidebarUserName.textContent = user.full_name || 'My Account';
     }
+
+    if (typeof window.renderProfileAvatars === 'function') {
+        window.renderProfileAvatars(user);
+    }
 }
 
 // =====================================
@@ -137,7 +141,7 @@ async function loadMyListings() {
         if (listings.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
-                    <div>🐔</div>
+                    <div><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-bird"></use></svg></div>
                     <h3>No listings yet</h3>
                     <p>Your published chicken listings will appear here.</p>
                     <a href="sell.html">Create Listing</a>
@@ -257,7 +261,7 @@ async function loadDashboardOrders() {
         if (orders.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
-                    <div>📦</div>
+                    <div><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-package"></use></svg></div>
                     <h3>No orders yet</h3>
                     <p>Your chicken purchases will appear here.</p>
                     <a href="marketplace.html">Start Shopping</a>
@@ -330,6 +334,125 @@ async function loadDashboardOrders() {
     }
 }
 
+async function loadSellerOrders() {
+    const container = document.getElementById('sellerOrdersContainer');
+    if (!container) return;
+
+    try {
+        const data = await apiRequest('/api/seller/orders');
+        const orders = data.orders || [];
+
+        if (orders.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-clipboard"></use></svg></div>
+                    <h3>No incoming orders yet</h3>
+                    <p>Orders placed on your listings will appear here.</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = orders.map(order => {
+            const status = String(order.status || 'pending').toLowerCase();
+            const orderDate = order.created_at
+                ? new Date(order.created_at).toLocaleString()
+                : 'Date unavailable';
+            const actions = status === 'pending'
+                ? `
+                    <button class="seller-order-action seller-order-accept"
+                            type="button" data-order-id="${Number(order.id)}"
+                            data-next-status="accepted">Accept</button>
+                    <button class="seller-order-action seller-order-cancel"
+                            type="button" data-order-id="${Number(order.id)}"
+                            data-next-status="cancelled">Decline</button>
+                `
+                : status === 'accepted'
+                    ? `
+                        <button class="seller-order-action seller-order-complete"
+                                type="button" data-order-id="${Number(order.id)}"
+                                data-next-status="completed">Mark completed</button>
+                    `
+                    : '';
+
+            return `
+                <article class="seller-order-card">
+                    <div class="seller-order-summary">
+                        <div class="seller-order-buyer">
+                            <h3>${escapeHTML(order.chicken_name || 'Chicken order')}</h3>
+                            <p>Order #${escapeHTML(order.id)} · ${escapeHTML(order.chicken_type || 'Chicken')}</p>
+                            <p>
+                                Buyer: <strong>${escapeHTML(order.buyer_name || 'Customer')}</strong>
+                                · ${escapeHTML(order.buyer_phone || 'No phone provided')}
+                            </p>
+                            <small>${escapeHTML(orderDate)}</small>
+                        </div>
+                        <div class="seller-order-total">
+                            <strong>${Number(order.total_amount || 0).toLocaleString()} FCFA</strong>
+                            <span class="order-status ${escapeHTML(status)}">${escapeHTML(status)}</span>
+                            <small>Quantity: ${escapeHTML(order.quantity)}</small>
+                        </div>
+                    </div>
+                    ${actions ? `<div class="seller-order-actions">${actions}</div>` : ''}
+                </article>
+            `;
+        }).join('');
+    } catch (error) {
+        console.error('Seller orders error:', error);
+        window.showToast(error.message || 'Unable to load incoming orders.', 'error');
+        container.innerHTML = `
+            <p class="listings-error">
+                Unable to load incoming orders. Please refresh the page.
+            </p>
+        `;
+    }
+}
+
+async function updateSellerOrderStatus(button) {
+    const orderId = Number(button.dataset.orderId);
+    const status = button.dataset.nextStatus;
+
+    if (!Number.isInteger(orderId) || orderId <= 0) return;
+
+    if (status === 'cancelled' &&
+        !window.confirm('Decline this order? Its reserved quantity will be returned to your listing.')) {
+        return;
+    }
+
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Saving...';
+
+    try {
+        const data = await apiRequest(`/api/seller/orders/${orderId}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+
+        window.showToast(data.message || 'Order updated successfully.', 'success');
+
+        const updates = [loadSellerOrders()];
+        if (status === 'cancelled') {
+            updates.push(loadMyListings());
+        }
+        await Promise.all(updates);
+    } catch (error) {
+        console.error('Update seller order error:', error);
+        button.disabled = false;
+        button.textContent = originalText;
+        window.showToast(error.message || 'Unable to update this order.', 'error');
+    }
+}
+
+const sellerOrdersContainer = document.getElementById('sellerOrdersContainer');
+if (sellerOrdersContainer) {
+    sellerOrdersContainer.addEventListener('click', event => {
+        const button = event.target.closest('.seller-order-action');
+        if (button) updateSellerOrderStatus(button);
+    });
+}
+
 // =====================================
 // LOGOUT
 // =====================================
@@ -359,7 +482,8 @@ async function initializeDashboard() {
     // Load orders and listings together
     await Promise.all([
         loadDashboardOrders(),
-        loadMyListings()
+        loadMyListings(),
+        loadSellerOrders()
     ]);
 }
 

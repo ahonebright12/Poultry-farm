@@ -1,8 +1,8 @@
 const toastTypes = {
-    success: { icon: '\u2713', label: 'Success' },
-    error: { icon: '\u00D7', label: 'Error' },
-    warning: { icon: '!', label: 'Warning' },
-    information: { icon: '\u2139', label: 'Information' }
+    success: { icon: 'icon-check-circle', label: 'Success' },
+    error: { icon: 'icon-alert', label: 'Error' },
+    warning: { icon: 'icon-alert', label: 'Warning' },
+    information: { icon: 'icon-info', label: 'Information' }
 };
 
 function normalizeToastMessage(message) {
@@ -45,10 +45,13 @@ function showToast(message, type = 'information', duration = 4000) {
     toast.className = `toast toast--${normalizedType}`;
     toast.setAttribute('role', normalizedType === 'error' ? 'alert' : 'status');
 
-    const icon = document.createElement('span');
-    icon.className = 'toast-icon';
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('class', 'toast-icon app-icon');
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = config.icon;
+    icon.setAttribute('viewBox', '0 0 24 24');
+    const iconUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    iconUse.setAttribute('href', `/icons.svg#${config.icon}`);
+    icon.appendChild(iconUse);
 
     const content = document.createElement('div');
     content.className = 'toast-content';
@@ -65,7 +68,7 @@ function showToast(message, type = 'information', duration = 4000) {
     closeButton.className = 'toast-close';
     closeButton.type = 'button';
     closeButton.setAttribute('aria-label', 'Dismiss notification');
-    closeButton.textContent = '\u00D7';
+    closeButton.innerHTML = '<svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-x"></use></svg>';
 
     content.append(title, text);
     toast.append(icon, content, closeButton);

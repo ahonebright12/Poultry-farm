@@ -4,6 +4,8 @@ const token = localStorage.getItem('chickconnect_token');
 
 const ordersContainer = document.getElementById('ordersContainer');
 const logoutBtn = document.getElementById('logoutBtn');
+const selectAllOrders = document.getElementById('selectAllOrders');
+const deleteSelectedOrders = document.getElementById('deleteSelectedOrders');
 
 // =====================================
 // CHECK LOGIN
@@ -20,6 +22,7 @@ if (!token) {
 async function loadMyOrders() {
     try {
         ordersContainer.innerHTML = '<p>Loading your orders...</p>';
+        updateDeleteSelection();
 
         const response = await fetch('/api/my-orders', {
             method: 'GET',
@@ -64,12 +67,13 @@ async function loadMyOrders() {
         if (orders.length === 0) {
             ordersContainer.innerHTML = `
                 <div class="empty-orders">
-                    <div class="empty-orders-icon">📦</div>
+                    <div class="empty-orders-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-package"></use></svg></div>
                     <h3>No Orders Yet</h3>
                     <p>You haven't placed any chicken orders yet.</p>
                     <a href="marketplace.html">Explore Marketplace</a>
                 </div>
             `;
+            updateDeleteSelection();
             return;
         }
 
@@ -89,9 +93,12 @@ async function loadMyOrders() {
 
             card.innerHTML = `
                 <div class="order-card-header">
-                    <span class="order-reference">
-                        Order #${escapeHTML(order.id)}
-                    </span>
+                    <label class="order-select">
+                        <input type="checkbox" class="order-checkbox" value="${Number(order.id)}" aria-label="Select order ${Number(order.id)}">
+                        <span class="order-reference">
+                            Order #${escapeHTML(order.id)}
+                        </span>
+                    </label>
 
                     <span class="order-status ${escapeHTML(status)}">
                         ${escapeHTML(status)}
@@ -132,6 +139,9 @@ async function loadMyOrders() {
             ordersContainer.appendChild(card);
         });
 
+        updateDeleteSelection();
+        bindOrderSelection();
+
     } catch (error) {
         console.error('My Orders Error:', error);
         window.showToast(error.message || 'Unable to load your orders.', 'error');
@@ -144,6 +154,107 @@ async function loadMyOrders() {
             </div>
         `;
     }
+
+}
+
+function getSelectedOrderIds() {
+    return Array.from(document.querySelectorAll('.order-checkbox:checked'))
+        .map(checkbox => Number(checkbox.value))
+        .filter(Number.isInteger);
+}
+
+function updateDeleteSelection() {
+    const checkboxes = Array.from(document.querySelectorAll('.order-checkbox'));
+    const selectedCount = getSelectedOrderIds().length;
+
+    if (deleteSelectedOrders) {
+        deleteSelectedOrders.disabled = selectedCount === 0;
+        deleteSelectedOrders.textContent = selectedCount
+            ? `Delete Selected (${selectedCount})`
+            : 'Delete Selected';
+    }
+
+    if (selectAllOrders) {
+        selectAllOrders.checked = checkboxes.length > 0 &&
+            checkboxes.every(checkbox => checkbox.checked);
+        selectAllOrders.indeterminate = selectedCount > 0 &&
+            selectedCount < checkboxes.length;
+    }
+}
+
+function bindOrderSelection() {
+    document.querySelectorAll('.order-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', updateDeleteSelection);
+    });
+
+    if (selectAllOrders) {
+        selectAllOrders.onchange = () => {
+            document.querySelectorAll('.order-checkbox').forEach(checkbox => {
+                checkbox.checked = selectAllOrders.checked;
+            });
+            updateDeleteSelection();
+        };
+    }
+}
+
+async function deleteSelectedOrdersHandler() {
+    const orderIds = getSelectedOrderIds();
+
+    if (orderIds.length === 0) return;
+
+    const confirmed = window.confirm(
+        `Delete ${orderIds.length} selected order${orderIds.length === 1 ? '' : 's'}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+        deleteSelectedOrders.disabled = true;
+
+        const response = await fetch('/api/orders', {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ ids: orderIds })
+        });
+
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            const responseText = await response.text();
+            console.error('Unexpected delete response:', {
+                status: response.status,
+                contentType,
+                response: responseText.substring(0, 500)
+            });
+            throw new Error(
+                response.status === 404
+                    ? 'The delete API is not active. Restart the ChickConnect server, then refresh this page.'
+                    : `The server returned a webpage instead of a delete response (HTTP ${response.status}).`
+            );
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Unable to delete selected orders.');
+        }
+
+        window.showToast(
+            data.message || 'Selected orders deleted successfully.',
+            'success'
+        );
+        await loadMyOrders();
+    } catch (error) {
+        deleteSelectedOrders.disabled = false;
+        window.showToast(error.message || 'Unable to delete selected orders.', 'error');
+    }
+}
+
+if (deleteSelectedOrders) {
+    deleteSelectedOrders.addEventListener('click', deleteSelectedOrdersHandler);
 }
 
 // =====================================

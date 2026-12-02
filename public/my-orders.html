@@ -43,7 +43,7 @@
 
                 <div class="orders-heading">
 
-                    <div>
+                    <div class="orders-heading-copy">
                         <h2>Order History</h2>
 
                         <p>
@@ -51,9 +51,20 @@
                         </p>
                     </div>
 
-                    <a href="marketplace.html" class="browse-orders-btn">
-                        + Browse Chicken
-                    </a>
+                    <div class="orders-heading-actions">
+                        <label class="select-all-orders">
+                            <input type="checkbox" id="selectAllOrders">
+                            <span>Select All</span>
+                        </label>
+
+                        <button type="button" id="deleteSelectedOrders" class="delete-orders-btn" disabled>
+                            Delete Selected
+                        </button>
+
+                        <a href="marketplace.html" class="browse-orders-btn">
+                            + Browse Chicken
+                        </a>
+                    </div>
 
                 </div>
 
@@ -74,6 +85,7 @@
 
     <!-- JAVASCRIPT -->
     <script src="js/toast.js"></script>
+    <script src="js/profile.js"></script>
     <script src="js/sidebar.js"></script>
     <script src="js/my-orders.js"></script>
 

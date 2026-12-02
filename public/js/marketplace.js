@@ -66,6 +66,18 @@ function displayListings(listings) {
 
         const card = document.createElement('div');
         card.className = 'marketplace-card';
+        const sellerName = String(listing.seller_name || 'Farmer');
+        const sellerImage = typeof listing.seller_profile_image === 'string' &&
+            /^\/uploads\/[a-f0-9]{16}\.(?:jpg|png|webp)$/i.test(listing.seller_profile_image)
+            ? listing.seller_profile_image
+            : '';
+        const sellerInitial = sellerName.trim().charAt(0).toUpperCase() || 'F';
+        const sellerAvatar = `
+            <div class="seller-avatar" role="img" aria-label="Seller ${escapeHTML(sellerName)}">
+                <span aria-hidden="true">${escapeHTML(sellerInitial)}</span>
+                ${sellerImage ? `<img src="${escapeHTML(sellerImage)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+            </div>
+        `;
 
         const imageUrl = Array.isArray(listing.images) && listing.images.length
             ? listing.images[0]
@@ -88,7 +100,15 @@ function displayListings(listings) {
 
                 <p>${escapeHTML(listing.chicken_type || 'Chicken')}</p>
 
-                <p>📍 ${escapeHTML(listing.location || 'Location unavailable')}</p>
+                <div class="seller-byline">
+                    ${sellerAvatar}
+                    <div>
+                        <small>Seller</small>
+                        <strong>${escapeHTML(sellerName)}</strong>
+                    </div>
+                </div>
+
+                <p><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-map-pin"></use></svg> ${escapeHTML(listing.location || 'Location unavailable')}</p>
 
                 <p>Quantity: ${escapeHTML(listing.quantity ?? 'N/A')}</p>
 

@@ -30,6 +30,18 @@ async function loadDetails() {
 
         const price = Number(listing.price) || 0;
         const availableQuantity = Number(listing.quantity) || 0;
+        const sellerName = String(listing.seller_name || 'Farmer');
+        const sellerImage = typeof listing.seller_profile_image === 'string' &&
+            /^\/uploads\/[a-f0-9]{16}\.(?:jpg|png|webp)$/i.test(listing.seller_profile_image)
+            ? listing.seller_profile_image
+            : '';
+        const sellerInitial = sellerName.trim().charAt(0).toUpperCase() || 'F';
+        const sellerAvatar = `
+            <div class="seller-avatar" role="img" aria-label="Seller ${escapeHTML(sellerName)}">
+                <span aria-hidden="true">${escapeHTML(sellerInitial)}</span>
+                ${sellerImage ? `<img src="${escapeHTML(sellerImage)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+            </div>
+        `;
 
         const images = Array.isArray(listing.images)
             ? listing.images.filter(image => typeof image === 'string' && image.trim())
@@ -61,7 +73,7 @@ async function loadDetails() {
                             >
                         ` : `
                             <div class="product-image chicken-placeholder">
-                                🐔
+                                <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-bird"></use></svg>
                             </div>
                         `}
                     </div>
@@ -132,10 +144,13 @@ async function loadDetails() {
                     <div class="seller-information">
                         <h3>Farmer Information</h3>
 
-                        <p>
-                            <strong>Farmer:</strong>
-                            ${escapeHTML(listing.seller_name || 'Farmer')}
-                        </p>
+                        <div class="seller-identity">
+                            ${sellerAvatar}
+                            <div>
+                                <span>Seller</span>
+                                <strong>${escapeHTML(sellerName)}</strong>
+                            </div>
+                        </div>
 
                         <p>
                             <strong>Phone:</strong>

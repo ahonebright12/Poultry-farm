@@ -21,44 +21,51 @@
 
             <nav class="sidebar-menu">
                 <a href="dashboard.html" class="sidebar-link active">
-                    <span>⌂</span> Dashboard
+                    <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-home"></use></svg></span> Dashboard
                 </a>
 
                <a href="marketplace.html" class="sidebar-link">
-    <span>🛒</span> Browse Marketplace
+    <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-shopping-cart"></use></svg></span> Browse Marketplace
       </a>
 
                <a href="my-orders.html" class="sidebar-link">
-                    <span>▤</span> My Orders
+                    <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-clipboard"></use></svg></span> My Orders
                 </a>
 
                 <a href="#listings" class="sidebar-link">
-                    <span>▧</span> My Listings
+                    <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-list"></use></svg></span> My Listings
                 </a>
 
                 <a href="#messages" class="sidebar-link">
-                    <span>✉</span> Messages
+                    <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-message"></use></svg></span> Messages
                 </a>
 
                 <a href="#favorites" class="sidebar-link">
-                    <span>♡</span> Favorites
+                    <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-heart"></use></svg></span> Favorites
                 </a>
 
                 <a href="#settings" class="sidebar-link">
-                    <span>⚙</span> Settings
+                    <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-settings"></use></svg></span> Settings
                 </a>
             </nav>
 
             <div class="sidebar-profile">
-                <div class="profile-avatar">C</div>
-                <div>
+                <div class="profile-avatar-wrap">
+                    <div class="profile-avatar" data-profile-avatar>C</div>
+                    <button class="profile-photo-trigger" type="button" aria-label="Change profile photo">
+                        <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-camera"></use></svg>
+                    </button>
+                    <input class="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile photo">
+                </div>
+                <div class="sidebar-profile-info">
                     <strong id="sidebarUserName">My Account</strong>
                     <small>ChickConnect Member</small>
+                    <button class="profile-photo-change" type="button">Change photo</button>
                 </div>
             </div>
 
             <button class="sidebar-logout" id="logoutBtn">
-                ↪ Logout
+                <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-log-out"></use></svg> Logout
             </button>
 
         </div>
@@ -69,16 +76,16 @@
             <!-- TOP BAR -->
             <header class="dashboard-topbar">
                 <div class="dashboard-search">
-                    <span>⌕</span>
+                    <span><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-search"></use></svg></span>
                     <input type="search"
                            placeholder="Search for chicken, farmers...">
                 </div>
 
                 <div class="dashboard-top-actions">
                     <button class="notification-btn" aria-label="Notifications">
-                        ♧
+                        <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-bell"></use></svg>
                     </button>
-                    <div class="top-avatar">C</div>
+                    <div class="top-avatar" data-profile-avatar>C</div>
                 </div>
             </header>
 
@@ -95,42 +102,38 @@
                     </p>
 
                     <a href="marketplace.html" class="welcome-button">
-                        Browse Chicken →
+                        Browse Chicken <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-arrow-right"></use></svg>
                     </a>
                 </div>
 
-                <div class="welcome-decoration">
-                    C
-                    <span>Fresh Quality<br>Trusted Farms</span>
-                </div>
             </section>
 
             <!-- STATISTICS -->
             <section class="dashboard-stats">
 
                 <article class="stat-card">
-                    <div class="stat-icon">▤</div>
+                    <div class="stat-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-clipboard"></use></svg></div>
                     <p>My Orders</p>
                     <h2 id="ordersCount">0</h2>
                     <small>View your purchases</small>
                 </article>
 
                 <article class="stat-card">
-                    <div class="stat-icon">▧</div>
+                    <div class="stat-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-list"></use></svg></div>
                     <p>My Listings</p>
                     <h2 id="listingsCount">0</h2>
                     <small>Manage your chickens</small>
                 </article>
 
                 <article class="stat-card">
-                    <div class="stat-icon">♡</div>
+                    <div class="stat-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-heart"></use></svg></div>
                     <p>Favorites</p>
                     <h2 id="favoritesCount">0</h2>
                     <small>Saved chickens</small>
                 </article>
 
                 <article class="stat-card">
-                    <div class="stat-icon">✉</div>
+                    <div class="stat-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-message"></use></svg></div>
                     <p>Messages</p>
                     <h2 id="messagesCount">0</h2>
                     <small>Your conversations</small>
@@ -150,24 +153,24 @@
                 <div class="quick-actions">
 
                     <a href="marketplace.html" class="quick-action-card">
-                        <div class="quick-action-icon">🛒</div>
+                        <div class="quick-action-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-shopping-cart"></use></svg></div>
                         <h3>Browse Chicken</h3>
                         <p>Discover chickens from local farmers.</p>
-                        <span>Explore Marketplace →</span>
+                        <span>Explore Marketplace <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-arrow-right"></use></svg></span>
                     </a>
 
                     <a href="sell.html" class="quick-action-card">
-                        <div class="quick-action-icon">＋</div>
+                        <div class="quick-action-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-plus"></use></svg></div>
                         <h3>Sell Chicken</h3>
                         <p>Publish your chicken listing for customers.</p>
-                        <span>Create Listing →</span>
+                        <span>Create Listing <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-arrow-right"></use></svg></span>
                     </a>
 
                     <a href="my-orders.html" class="quick-action-card">
-                        <div class="quick-action-icon">📦</div>
+                        <div class="quick-action-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-package"></use></svg></div>
                         <h3>My Orders</h3>
                         <p>Keep track of your purchases.</p>
-                        <span>View Orders →</span>
+                        <span>View Orders <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-arrow-right"></use></svg></span>
                     </a>
 
                 </div>
@@ -187,7 +190,7 @@
 
                     <div id="recentOrdersContainer">
                         <div class="empty-state">
-                            <div>📦</div>
+                            <div><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-package"></use></svg></div>
                             <h3>Loading orders...</h3>
                         </div>
                     </div>
@@ -199,7 +202,7 @@
                             <h2>My Listings</h2>
                             <p>Manage the chickens you are selling.</p>
                         </div>
-                        <a href="sell.html">Add New +</a>
+                        <a href="sell.html">Add New <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-plus"></use></svg></a>
                     </div>
 
                     <div id="myListingsContainer" class="my-listings-container">
@@ -209,14 +212,29 @@
 
             </section>
 
+            <section class="dashboard-section">
+                <div class="activity-panel">
+                    <div class="dashboard-section-heading">
+                        <div>
+                            <h2>Incoming Orders</h2>
+                            <p>Review and manage orders placed on your listings.</p>
+                        </div>
+                    </div>
+
+                    <div id="sellerOrdersContainer" class="seller-orders-container">
+                        <p class="listings-loading">Loading incoming orders...</p>
+                    </div>
+                </div>
+            </section>
+
             <!-- SUPPORT BANNER -->
             <section class="dashboard-support" id="messages">
-                <div class="support-icon">🎧</div>
+                <div class="support-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-headphones"></use></svg></div>
                 <div>
                     <h2>Need Help?</h2>
                     <p>We're here to help you enjoy your ChickConnect experience.</p>
                 </div>
-                <a href="mailto:support@chickconnect.com">Contact Support →</a>
+                <a href="mailto:support@chickconnect.com">Contact Support <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-arrow-right"></use></svg></a>
             </section>
 
             <footer class="dashboard-footer">
@@ -227,7 +245,8 @@
     </div>
 
     <script src="js/toast.js"></script>
-    <script src="js/dashboard.js"></script>
+    <script src="js/profile.js"></script>
     <script src="js/sidebar.js"></script>
+    <script src="js/dashboard.js"></script>
 </body>
 </html>
