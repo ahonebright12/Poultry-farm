@@ -14,23 +14,28 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const publicDirectory = path.resolve(__dirname, '..', 'public');
 const uploadDirectory = path.join(publicDirectory, 'uploads');
+const isVercel = process.env.VERCEL === '1';
 const imageExtensions = {
     'image/jpeg': '.jpg',
     'image/png': '.png',
     'image/webp': '.webp'
 };
 
-fs.mkdirSync(uploadDirectory, { recursive: true });
+if (!isVercel) {
+    fs.mkdirSync(uploadDirectory, { recursive: true });
+}
 
-const imageStorage = multer.diskStorage({
-    destination: uploadDirectory,
-    filename: (req, file, callback) => {
-        callback(
-            null,
-            `${crypto.randomBytes(8).toString('hex')}${imageExtensions[file.mimetype]}`
-        );
-    }
-});
+const imageStorage = isVercel
+    ? multer.memoryStorage()
+    : multer.diskStorage({
+        destination: uploadDirectory,
+        filename: (req, file, callback) => {
+            callback(
+                null,
+                `${crypto.randomBytes(8).toString('hex')}${imageExtensions[file.mimetype]}`
+            );
+        }
+    });
 
 function filterImageFile(req, file, callback) {
     if (!imageExtensions[file.mimetype]) {
@@ -65,6 +70,10 @@ app.use(express.static(publicDirectory));
 
 async function removeUploadedImages(files) {
     await Promise.all((files || []).map(async file => {
+        if (!file || !file.path) {
+            return;
+        }
+
         try {
             await fs.promises.unlink(file.path);
         } catch (error) {
@@ -78,6 +87,13 @@ async function removeUploadedImages(files) {
 function handleListingImageUpload(req, res, next) {
     listingImageUpload.array('images', 5)(req, res, async error => {
         if (!error) {
+            if (isVercel && req.files && req.files.length > 0) {
+                return res.status(503).json({
+                    success: false,
+                    message: 'Photo uploads are not enabled for this Vercel deployment yet.'
+                });
+            }
+
             return next();
         }
 
@@ -101,6 +117,13 @@ function handleListingImageUpload(req, res, next) {
 function handleProfileImageUpload(req, res, next) {
     profileImageUpload.single('profileImage')(req, res, async error => {
         if (!error) {
+            if (isVercel && req.file) {
+                return res.status(503).json({
+                    success: false,
+                    message: 'Photo uploads are not enabled for this Vercel deployment yet.'
+                });
+            }
+
             return next();
         }
 
@@ -1084,6 +1107,10 @@ app.get('/api/my-orders', authenticateToken, async (req, res) => {
 
 
 // START SERVER
-app.listen(PORT, () => {
-    console.log(`ChickConnect running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`ChickConnect running at http://localhost:${PORT}`);
+    });
+}
+
+module.exports = app;
