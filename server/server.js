@@ -3,16 +3,17 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
-const db = require('./config/database')
-
-require('dotenv').config();
+const db = require('./config/database');
 
 const app = express();
-const PORT = 3000;
-const uploadDirectory = path.join(__dirname, 'public', 'uploads');
+const PORT = Number(process.env.PORT) || 3000;
+const publicDirectory = path.resolve(__dirname, '..', 'public');
+const uploadDirectory = path.join(publicDirectory, 'uploads');
 const imageExtensions = {
     'image/jpeg': '.jpg',
     'image/png': '.png',
@@ -60,7 +61,7 @@ const profileImageUpload = multer({
 });
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(publicDirectory));
 
 async function removeUploadedImages(files) {
     await Promise.all((files || []).map(async file => {
