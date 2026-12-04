@@ -408,6 +408,66 @@ async function loadSellerOrders() {
     }
 }
 
+async function loadSellerAnalytics() {
+    const container = document.getElementById('sellerTopListings');
+    if (!container) return;
+
+    try {
+        const data = await apiRequest('/api/seller/analytics');
+        const summary = data.summary || {};
+        const formatCount = value => Number(value || 0).toLocaleString();
+        const formatCurrency = value => {
+            const amount = Number(value || 0);
+            return `${(Number.isFinite(amount) ? amount : 0).toLocaleString()} FCFA`;
+        };
+
+        document.getElementById('sellerRevenue').textContent =
+            formatCurrency(summary.completedRevenue);
+        document.getElementById('sellerCompletedOrders').textContent =
+            formatCount(summary.completedOrders);
+        document.getElementById('sellerOpenOrders').textContent =
+            formatCount(summary.openOrders);
+        document.getElementById('sellerActiveListings').textContent =
+            formatCount(summary.activeListings);
+
+        const listings = data.topListings || [];
+        if (listings.length === 0) {
+            container.innerHTML = '<p class="analytics-empty">Create a listing to start tracking its sales.</p>';
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="seller-listing-table" role="table" aria-label="Top listings by completed revenue">
+                <div class="seller-listing-row seller-listing-header" role="row">
+                    <span role="columnheader">Listing</span>
+                    <span role="columnheader">Status</span>
+                    <span role="columnheader">Orders</span>
+                    <span role="columnheader">Revenue</span>
+                </div>
+                ${listings.map(listing => {
+                    const active = listing.status === 'available';
+                    return `
+                        <div class="seller-listing-row" role="row">
+                            <strong role="cell">${escapeHTML(listing.title || 'Untitled listing')}</strong>
+                            <span role="cell" class="seller-listing-status ${active ? 'is-active' : 'is-inactive'}">
+                                ${escapeHTML(listing.status || 'unavailable')}
+                            </span>
+                            <span role="cell">${formatCount(listing.completedOrders)}</span>
+                            <strong role="cell">${formatCurrency(listing.completedRevenue)}</strong>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    } catch (error) {
+        console.error('Seller analytics error:', error);
+        window.showToast(error.message || 'Unable to load seller analytics.', 'error');
+        container.innerHTML = `
+            <p class="listings-error">Unable to load seller analytics. Please refresh the page.</p>
+        `;
+    }
+}
+
 async function updateSellerOrderStatus(button) {
     const orderId = Number(button.dataset.orderId);
     const status = button.dataset.nextStatus;
@@ -483,7 +543,8 @@ async function initializeDashboard() {
     await Promise.all([
         loadDashboardOrders(),
         loadMyListings(),
-        loadSellerOrders()
+        loadSellerOrders(),
+        loadSellerAnalytics()
     ]);
 }
 

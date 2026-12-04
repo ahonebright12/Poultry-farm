@@ -141,6 +141,50 @@
 
             </section>
 
+            <section class="dashboard-section seller-analytics" aria-labelledby="sellerAnalyticsTitle">
+                <div class="dashboard-section-heading">
+                    <div>
+                        <h2 id="sellerAnalyticsTitle">Seller Performance</h2>
+                        <p>Completed sales and activity across your listings.</p>
+                    </div>
+                </div>
+
+                <div class="seller-analytics-stats">
+                    <article class="seller-analytics-card">
+                        <p>Completed revenue</p>
+                        <h3 id="sellerRevenue">0 FCFA</h3>
+                        <small>From completed orders</small>
+                    </article>
+                    <article class="seller-analytics-card">
+                        <p>Completed orders</p>
+                        <h3 id="sellerCompletedOrders">0</h3>
+                        <small>Successfully fulfilled</small>
+                    </article>
+                    <article class="seller-analytics-card">
+                        <p>Open orders</p>
+                        <h3 id="sellerOpenOrders">0</h3>
+                        <small>Pending or accepted</small>
+                    </article>
+                    <article class="seller-analytics-card">
+                        <p>Active listings</p>
+                        <h3 id="sellerActiveListings">0</h3>
+                        <small>Currently available</small>
+                    </article>
+                </div>
+
+                <div class="activity-panel seller-top-listings">
+                    <div class="dashboard-section-heading">
+                        <div>
+                            <h3>Top listings</h3>
+                            <p>Ranked by completed-order revenue.</p>
+                        </div>
+                    </div>
+                    <div id="sellerTopListings" aria-live="polite">
+                        <p class="listings-loading">Loading seller analytics...</p>
+                    </div>
+                </div>
+            </section>
+
             <!-- QUICK ACTIONS -->
             <section class="dashboard-section">
                 <div class="dashboard-section-heading">

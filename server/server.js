@@ -8,10 +8,13 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
-const db = require('./config/database');
+const { rateLimit } = require('express-rate-limit');
+const helmet = require('helmet');
+const db = require('../config/database');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const jwtSecret = process.env.JWT_SECRET;
 const publicDirectory = path.resolve(__dirname, '..', 'public');
 const uploadDirectory = path.join(publicDirectory, 'uploads');
 const isVercel = process.env.VERCEL === '1';
@@ -20,6 +23,34 @@ const imageExtensions = {
     'image/png': '.png',
     'image/webp': '.webp'
 };
+
+if (!jwtSecret || Buffer.byteLength(jwtSecret, 'utf8') < 32) {
+    throw new Error(
+        'JWT_SECRET must be set to a random value of at least 32 bytes in server/.env.'
+    );
+}
+
+const loginRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: 'Too many login attempts. Please try again in 15 minutes.'
+    }
+});
+
+const registrationRateLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: 'Too many account creation attempts. Please try again in an hour.'
+    }
+});
 
 if (!isVercel) {
     fs.mkdirSync(uploadDirectory, { recursive: true });
@@ -65,7 +96,29 @@ const profileImageUpload = multer({
     fileFilter: filterImageFile
 });
 
-app.use(express.json());
+app.disable('x-powered-by');
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            baseUri: ["'self'"],
+            connectSrc: ["'self'"],
+            fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"],
+            imgSrc: ["'self'", 'data:', 'https:'],
+            objectSrc: ["'none'"],
+            scriptSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+            upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+        }
+    }
+}));
+app.use(express.json({ limit: '32kb' }));
+app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+});
 app.use(express.static(publicDirectory));
 
 async function removeUploadedImages(files) {
@@ -208,14 +261,40 @@ app.get('/api/status', async (req, res) => {
  
 
 // USER REGISTRATION
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', registrationRateLimiter, async (req, res) => {
     try {
-        const { full_name, email, phone, password, location } = req.body;
+        const { full_name, email, phone, password, location } = req.body || {};
 
-        if (!full_name || !email || !phone || !password) {
+        if (
+            typeof full_name !== 'string' ||
+            typeof email !== 'string' ||
+            typeof phone !== 'string' ||
+            typeof password !== 'string' ||
+            !full_name.trim() ||
+            !email.trim() ||
+            !phone.trim()
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Please fill in all required fields.'
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+        const fullName = full_name.trim();
+        const phoneNumber = phone.trim();
+        if (
+            fullName.length > 120 ||
+            normalizedEmail.length > 254 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
+            phoneNumber.length > 32 ||
+            (location !== undefined &&
+                location !== null &&
+                (typeof location !== 'string' || location.trim().length > 120))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide valid account details.'
             });
         }
 
@@ -226,7 +305,12 @@ app.post('/api/auth/register', async (req, res) => {
             });
         }
 
-        const normalizedEmail = email.trim().toLowerCase();
+        if (Buffer.byteLength(password, 'utf8') > 72) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must be 72 bytes or shorter.'
+            });
+        }
 
         const [existingUser] = await db.query(
             'SELECT id FROM users WHERE email = ?',
@@ -247,11 +331,13 @@ app.post('/api/auth/register', async (req, res) => {
             (full_name, email, phone, password_hash, location)
             VALUES (?, ?, ?, ?, ?)`,
             [
-                full_name.trim(),
+                fullName,
                 normalizedEmail,
-                phone.trim(),
+                phoneNumber,
                 hashedPassword,
-                location || null
+                typeof location === 'string' && location.trim()
+                    ? location.trim()
+                    : null
             ]
         );
 
@@ -272,20 +358,33 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 // USER LOGIN
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
     try {
         await profileImageSchemaReady;
 
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
 
-        if (!email || !password) {
+        if (
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !email.trim() ||
+            !password ||
+            email.trim().length > 254 ||
+            Buffer.byteLength(password, 'utf8') > 72
+        ) {
             return res.status(400).json({
                 success: false,
-                message: 'Email and password are required.'
+                message: 'Please provide a valid email and password.'
             });
         }
 
         const normalizedEmail = email.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide a valid email and password.'
+            });
+        }
 
         const [users] = await db.query(
             'SELECT * FROM users WHERE email = ?',
@@ -315,8 +414,8 @@ app.post('/api/auth/login', async (req, res) => {
 
         const token = jwt.sign(
             { id: user.id },
-            process.env.JWT_SECRET,
-            { expiresIn: '1d' }
+            jwtSecret,
+            { algorithm: 'HS256', expiresIn: '1d' }
         );
 
         res.json({
@@ -347,17 +446,15 @@ app.post('/api/auth/login', async (req, res) => {
 // AUTHENTICATION MIDDLEWARE
 function authenticateToken(req, res, next) {
 
-    const authHeader = req.headers['authorization'];
-
-    const token = authHeader && authHeader.split(' ')[1];
-
-    if (!token) {
+    const authHeader = req.headers.authorization || '';
+    const bearerMatch = /^Bearer\s+(\S+)$/i.exec(authHeader);
+    if (!bearerMatch) {
         return res.status(401).json({
             message: 'Please login first.'
         });
     }
 
-    jwt.verify(token, process.env.JWT_SECRET, (error, user) => {
+    jwt.verify(bearerMatch[1], jwtSecret, { algorithms: ['HS256'] }, (error, user) => {
 
         if (error) {
             return res.status(403).json({
@@ -435,6 +532,59 @@ app.get('/api/seller/orders', authenticateToken, async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Unable to retrieve your incoming orders.'
+        });
+    }
+});
+
+app.get('/api/seller/analytics', authenticateToken, async (req, res) => {
+    try {
+        const [summaries] = await db.query(
+            `SELECT
+                (SELECT COALESCE(SUM(total_amount), 0)
+                 FROM orders
+                 WHERE seller_id = ? AND status = 'completed') AS completedRevenue,
+                (SELECT COUNT(*)
+                 FROM orders
+                 WHERE seller_id = ? AND status = 'completed') AS completedOrders,
+                (SELECT COUNT(*)
+                 FROM orders
+                 WHERE seller_id = ? AND status IN ('pending', 'accepted')) AS openOrders,
+                (SELECT COUNT(*)
+                 FROM listings
+                 WHERE user_id = ? AND status = 'available') AS activeListings`,
+            [req.user.id, req.user.id, req.user.id, req.user.id]
+        );
+
+        const [topListings] = await db.query(
+            `SELECT
+                listings.id,
+                listings.title,
+                listings.status,
+                COUNT(CASE WHEN orders.status = 'completed' THEN orders.id END) AS completedOrders,
+                COALESCE(SUM(
+                    CASE WHEN orders.status = 'completed' THEN orders.total_amount ELSE 0 END
+                ), 0) AS completedRevenue
+             FROM listings
+             LEFT JOIN orders
+                ON orders.listing_id = listings.id
+                AND orders.seller_id = ?
+             WHERE listings.user_id = ?
+             GROUP BY listings.id, listings.title, listings.status, listings.created_at
+             ORDER BY completedRevenue DESC, listings.created_at DESC
+             LIMIT 5`,
+            [req.user.id, req.user.id]
+        );
+
+        res.json({
+            success: true,
+            summary: summaries[0],
+            topListings
+        });
+    } catch (error) {
+        console.error('Seller analytics error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve your seller analytics.'
         });
     }
 });
