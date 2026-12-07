@@ -77,7 +77,7 @@ sellForm.addEventListener('submit', async function (event) {
     submitButton.disabled = true;
 
     try {
-        const response = await fetch('/api/listings', {
+        const response = await fetch(`${API_URL}/api/listings`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`

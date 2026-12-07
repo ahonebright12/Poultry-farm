@@ -24,7 +24,7 @@ async function loadMyOrders() {
         ordersContainer.innerHTML = '<p>Loading your orders...</p>';
         updateDeleteSelection();
 
-        const response = await fetch('/api/my-orders', {
+        const response = await fetch(`${API_URL}/api/my-orders`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -211,7 +211,7 @@ async function deleteSelectedOrdersHandler() {
     try {
         deleteSelectedOrders.disabled = true;
 
-        const response = await fetch('/api/orders', {
+        const response = await fetch(`${API_URL}/api/orders`, {
             method: 'DELETE',
             headers: {
                 'Authorization': `Bearer ${token}`,

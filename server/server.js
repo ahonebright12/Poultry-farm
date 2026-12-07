@@ -10,6 +10,7 @@ const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const { rateLimit } = require('express-rate-limit');
 const helmet = require('helmet');
+const cors = require('cors');
 const db = require('../config/database');
 
 const app = express();
@@ -30,6 +31,7 @@ if (!jwtSecret || Buffer.byteLength(jwtSecret, 'utf8') < 32) {
     );
 }
 
+// The default in-memory store is intended for a single server instance.
 const loginRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
@@ -102,7 +104,7 @@ app.use(helmet({
         directives: {
             defaultSrc: ["'self'"],
             baseUri: ["'self'"],
-            connectSrc: ["'self'"],
+            connectSrc: ["'self'", 'https://poultry-farm-ymvi.onrender.com'],
             fontSrc: ["'self'", 'https://fonts.gstatic.com'],
             formAction: ["'self'"],
             frameAncestors: ["'none'"],
@@ -113,6 +115,12 @@ app.use(helmet({
             upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
         }
     }
+}));
+app.use(cors({
+    origin: [
+        'https://poultry-farm-4rj04t4tl-ahonebright12.vercel.app'
+    ],
+    credentials: true
 }));
 app.use(express.json({ limit: '32kb' }));
 app.use('/api', (req, res, next) => {
@@ -1254,7 +1262,27 @@ app.get('/api/my-orders', authenticateToken, async (req, res) => {
     }
 });
 
+app.use((error, req, res, next) => {
+    if (res.headersSent) {
+        return next(error);
+    }
 
+    if (error.type === 'entity.too.large') {
+        return res.status(413).json({
+            success: false,
+            message: 'Request body is too large.'
+        });
+    }
+
+    if (error.type === 'entity.parse.failed') {
+        return res.status(400).json({
+            success: false,
+            message: 'Request body must contain valid JSON.'
+        });
+    }
+
+    next(error);
+});
 
 // START SERVER
 if (require.main === module) {

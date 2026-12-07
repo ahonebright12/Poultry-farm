@@ -74,7 +74,7 @@ document.addEventListener('change', async event => {
         const formData = new FormData();
         formData.append('profileImage', file);
 
-        const response = await fetch('/api/auth/profile-image', {
+        const response = await fetch(`${API_URL}/api/auth/profile-image`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${profileToken}`,

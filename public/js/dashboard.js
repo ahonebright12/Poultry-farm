@@ -31,7 +31,7 @@ function escapeHTML(value) {
 // =====================================
 
 async function apiRequest(url, options = {}) {
-    const response = await fetch(url, {
+    const response = await fetch(`${API_URL}${url}`, {
         ...options,
         method: options.method || 'GET',
         headers: {

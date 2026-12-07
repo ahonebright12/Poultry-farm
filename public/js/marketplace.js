@@ -24,7 +24,7 @@ async function loadListings() {
     listingsContainer.innerHTML = '<p>Loading chicken listings...</p>';
 
     try {
-        const response = await fetch('/api/listings', {
+        const response = await fetch(`${API_URL}/api/listings`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${token}`

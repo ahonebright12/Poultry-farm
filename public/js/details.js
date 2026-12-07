@@ -14,7 +14,7 @@ const listingId = params.get('id');
 
 async function loadDetails() {
     try {
-        const response = await fetch(`/api/listings/${listingId}`, {
+        const response = await fetch(`${API_URL}/api/listings/${listingId}`, {
             headers: {
                 'Authorization': `Bearer ${token}`
             }
@@ -266,7 +266,7 @@ async function placeOrder(id) {
     button.textContent = 'Processing...';
 
     try {
-        const response = await fetch('/api/orders', {
+        const response = await fetch(`${API_URL}/api/orders`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
