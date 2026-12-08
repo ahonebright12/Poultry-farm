@@ -126,6 +126,10 @@ app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
 });
+app.use('/uploads', (req, res, next) => {
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+});
 app.use(express.static(publicDirectory));
 
 function cloudinaryConfigurationError() {
