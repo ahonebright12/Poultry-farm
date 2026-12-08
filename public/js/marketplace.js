@@ -67,10 +67,7 @@ function displayListings(listings) {
         const card = document.createElement('div');
         card.className = 'marketplace-card';
         const sellerName = String(listing.seller_name || 'Farmer');
-        const sellerImage = typeof listing.seller_profile_image === 'string' &&
-            /^\/uploads\/[a-f0-9]{16}\.(?:jpg|png|webp)$/i.test(listing.seller_profile_image)
-            ? listing.seller_profile_image
-            : '';
+        const sellerImage = getPublicImageUrl(listing.seller_profile_image);
         const sellerInitial = sellerName.trim().charAt(0).toUpperCase() || 'F';
         const sellerAvatar = `
             <div class="seller-avatar" role="img" aria-label="Seller ${escapeHTML(sellerName)}">
@@ -79,9 +76,11 @@ function displayListings(listings) {
             </div>
         `;
 
-        const imageUrl = Array.isArray(listing.images) && listing.images.length
-            ? listing.images[0]
-            : listing.image || '/pic/local.jpg';
+        const imageUrl = getPublicImageUrl(
+            Array.isArray(listing.images) && listing.images.length
+                ? listing.images[0]
+                : listing.image
+        ) || '/pic/local.jpg';
         const image = `
             <img
                 src="${escapeHTML(imageUrl)}"

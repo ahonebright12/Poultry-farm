@@ -1,13 +1,14 @@
 
 const express = require('express');
 const path = require('path');
-const fs = require('fs');
 const crypto = require('crypto');
+const { Readable } = require('stream');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
+const { v2: cloudinary } = require('cloudinary');
 const { rateLimit } = require('express-rate-limit');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -17,13 +18,25 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const jwtSecret = process.env.JWT_SECRET;
 const publicDirectory = path.resolve(__dirname, '..', 'public');
-const uploadDirectory = path.join(publicDirectory, 'uploads');
-const isVercel = process.env.VERCEL === '1';
+const cloudinaryConfigured = Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_API_KEY &&
+    process.env.CLOUDINARY_API_SECRET
+);
 const imageExtensions = {
     'image/jpeg': '.jpg',
     'image/png': '.png',
     'image/webp': '.webp'
 };
+
+if (cloudinaryConfigured) {
+    cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+        secure: true
+    });
+}
 
 if (!jwtSecret || Buffer.byteLength(jwtSecret, 'utf8') < 32) {
     throw new Error(
@@ -54,21 +67,7 @@ const registrationRateLimiter = rateLimit({
     }
 });
 
-if (!isVercel) {
-    fs.mkdirSync(uploadDirectory, { recursive: true });
-}
-
-const imageStorage = isVercel
-    ? multer.memoryStorage()
-    : multer.diskStorage({
-        destination: uploadDirectory,
-        filename: (req, file, callback) => {
-            callback(
-                null,
-                `${crypto.randomBytes(8).toString('hex')}${imageExtensions[file.mimetype]}`
-            );
-        }
-    });
+const imageStorage = multer.memoryStorage();
 
 function filterImageFile(req, file, callback) {
     if (!imageExtensions[file.mimetype]) {
@@ -129,36 +128,98 @@ app.use('/api', (req, res, next) => {
 });
 app.use(express.static(publicDirectory));
 
-async function removeUploadedImages(files) {
-    await Promise.all((files || []).map(async file => {
-        if (!file || !file.path) {
+function cloudinaryConfigurationError() {
+    const error = new Error(
+        'Image storage is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.'
+    );
+    error.code = 'CLOUDINARY_NOT_CONFIGURED';
+    return error;
+}
+
+function uploadImageToCloudinary(file, folder) {
+    if (!cloudinaryConfigured) {
+        return Promise.reject(cloudinaryConfigurationError());
+    }
+    if (!file || !Buffer.isBuffer(file.buffer)) {
+        return Promise.reject(new Error('The uploaded image data is unavailable.'));
+    }
+
+    return new Promise((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream({
+            folder,
+            public_id: crypto.randomBytes(16).toString('hex'),
+            resource_type: 'image'
+        }, (error, result) => {
+            if (error) {
+                reject(error);
+            } else if (!result || !result.secure_url || !result.public_id) {
+                reject(new Error('Cloudinary returned an incomplete upload result.'));
+            } else {
+                resolve({
+                    url: result.secure_url,
+                    publicId: result.public_id
+                });
+            }
+        });
+
+        const source = Readable.from([file.buffer]);
+        source.once('error', reject);
+        uploadStream.once('error', reject);
+        source.pipe(uploadStream);
+    });
+}
+
+async function deleteCloudinaryImages(images) {
+    await Promise.all(images.map(async image => {
+        if (!image || !image.publicId) {
             return;
         }
 
         try {
-            await fs.promises.unlink(file.path);
-        } catch (error) {
-            if (error.code !== 'ENOENT') {
-                console.error('Unable to remove uploaded listing image:', error);
+            const result = await cloudinary.uploader.destroy(image.publicId, {
+                resource_type: 'image'
+            });
+            if (result.result !== 'ok' && result.result !== 'not found') {
+                console.error('Cloudinary did not delete an image:', result);
             }
+        } catch (error) {
+            console.error('Unable to delete an image from Cloudinary:', error);
         }
     }));
+}
+
+function getCloudinaryPublicId(imageUrl) {
+    if (typeof imageUrl !== 'string') {
+        return null;
+    }
+
+    const match = imageUrl.match(
+        /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/(?:v\d+\/)?(.+)$/i
+    );
+    if (!match) {
+        return null;
+    }
+
+    const publicId = match[1].replace(/\.(?:jpg|jpeg|png|webp)$/i, '');
+    try {
+        return decodeURIComponent(publicId);
+    } catch (error) {
+        return publicId;
+    }
 }
 
 function handleListingImageUpload(req, res, next) {
     listingImageUpload.array('images', 5)(req, res, async error => {
         if (!error) {
-            if (isVercel && req.files && req.files.length > 0) {
+            if (!cloudinaryConfigured && req.files && req.files.length > 0) {
                 return res.status(503).json({
                     success: false,
-                    message: 'Photo uploads are not enabled for this Vercel deployment yet.'
+                    message: cloudinaryConfigurationError().message
                 });
             }
 
             return next();
         }
-
-        await removeUploadedImages(req.files);
 
         if (error instanceof multer.MulterError || error.code === 'UNSUPPORTED_IMAGE_TYPE') {
             const message = error.code === 'LIMIT_FILE_SIZE'
@@ -178,17 +239,15 @@ function handleListingImageUpload(req, res, next) {
 function handleProfileImageUpload(req, res, next) {
     profileImageUpload.single('profileImage')(req, res, async error => {
         if (!error) {
-            if (isVercel && req.file) {
+            if (!cloudinaryConfigured && req.file) {
                 return res.status(503).json({
                     success: false,
-                    message: 'Photo uploads are not enabled for this Vercel deployment yet.'
+                    message: cloudinaryConfigurationError().message
                 });
             }
 
             return next();
         }
-
-        await removeUploadedImages(req.file ? [req.file] : req.files);
 
         if (error instanceof multer.MulterError || error.code === 'UNSUPPORTED_IMAGE_TYPE') {
             const message = error.code === 'LIMIT_FILE_SIZE'
@@ -233,21 +292,35 @@ function normalizeListingImages(listing) {
     };
 }
 
-async function ensureProfileImageColumn() {
-    const [columns] = await db.query(
+async function ensureImageStorageSchema() {
+    const [profileColumns] = await db.query(
         "SHOW COLUMNS FROM users LIKE 'profile_image'"
     );
 
-    if (columns.length === 0) {
+    if (profileColumns.length === 0) {
         await db.query(
             'ALTER TABLE users ADD COLUMN profile_image VARCHAR(255) NULL'
         );
     }
+
+    const [listingImageColumns] = await db.query(
+        "SHOW COLUMNS FROM listings LIKE 'image'"
+    );
+
+    if (listingImageColumns.length === 0) {
+        await db.query(
+            'ALTER TABLE listings ADD COLUMN image TEXT NULL'
+        );
+    } else if (!/text/i.test(listingImageColumns[0].Type)) {
+        await db.query(
+            'ALTER TABLE listings MODIFY image TEXT NULL'
+        );
+    }
 }
 
-const profileImageSchemaReady = ensureProfileImageColumn();
-profileImageSchemaReady.catch(error => {
-    console.error('Unable to prepare profile photo storage:', error);
+const imageStorageSchemaReady = ensureImageStorageSchema();
+imageStorageSchemaReady.catch(error => {
+    console.error('Unable to prepare image storage:', error);
 });
 
 // Test database connection
@@ -368,7 +441,7 @@ app.post('/api/auth/register', registrationRateLimiter, async (req, res) => {
 // USER LOGIN
 app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
     try {
-        await profileImageSchemaReady;
+        await imageStorageSchemaReady;
 
         const { email, password } = req.body || {};
 
@@ -772,8 +845,11 @@ app.delete('/api/orders', authenticateToken, async (req, res) => {
 // CREATE A CHICKEN LISTING
 app.post('/api/listings', authenticateToken, handleListingImageUpload, async (req, res) => {
     const uploadedFiles = req.files || [];
+    const uploadedImages = [];
 
     try {
+        await imageStorageSchemaReady;
+
         const {
             title,
             description,
@@ -791,32 +867,29 @@ app.post('/api/listings', authenticateToken, handleListingImageUpload, async (re
             !price ||
             !location
         ) {
-            await removeUploadedImages(uploadedFiles);
             return res.status(400).json({
                 message: 'Please complete all required fields.'
             });
         }
 
         if (Number(quantity) <= 0 || Number(price) <= 0) {
-            await removeUploadedImages(uploadedFiles);
             return res.status(400).json({
                 message: 'Quantity and price must be greater than zero.'
             });
         }
 
-        const images = uploadedFiles.length
-            ? uploadedFiles.map(file => `/uploads/${file.filename}`)
+        for (const file of uploadedFiles) {
+            uploadedImages.push(
+                await uploadImageToCloudinary(file, 'chickconnect/listings')
+            );
+        }
+
+        const images = uploadedImages.length
+            ? uploadedImages.map(image => image.url)
             : getListingImages(req.body.image);
         const storedImages = images.length > 1
             ? JSON.stringify(images)
             : images[0] || null;
-
-        if (typeof storedImages === 'string' && storedImages.length > 255) {
-            await removeUploadedImages(uploadedFiles);
-            return res.status(400).json({
-                message: 'The selected images could not be saved. Please select fewer images.'
-            });
-        }
 
         // Save listing in MySQL
         const [result] = await db.query(
@@ -843,7 +916,7 @@ app.post('/api/listings', authenticateToken, handleListingImageUpload, async (re
         });
 
     } catch (error) {
-        await removeUploadedImages(uploadedFiles);
+        await deleteCloudinaryImages(uploadedImages);
         console.error('Listing Error:', error);
 
         res.status(500).json({
@@ -856,7 +929,7 @@ app.post('/api/listings', authenticateToken, handleListingImageUpload, async (re
 // GET ALL AVAILABLE CHICKEN LISTINGS
 app.get('/api/listings', authenticateToken, async (req, res) => {
     try {
-        await profileImageSchemaReady;
+        await imageStorageSchemaReady;
 
         const [listings] = await db.query(`
             SELECT
@@ -889,6 +962,8 @@ app.get('/api/listings', authenticateToken, async (req, res) => {
 // GET LISTINGS CREATED BY THE LOGGED-IN USER
 app.get('/api/my-listings', authenticateToken, async (req, res) => {
     try {
+        await imageStorageSchemaReady;
+
         const [listings] = await db.query(
             `SELECT id, title, description, chicken_type,
                     quantity, price, location, image, status, created_at
@@ -916,10 +991,21 @@ app.get('/api/my-listings', authenticateToken, async (req, res) => {
 // DELETE A LISTING OWNED BY THE LOGGED-IN USER
 app.delete('/api/listings/:id', authenticateToken, async (req, res) => {
     try {
+        await imageStorageSchemaReady;
+
         const listingId = Number(req.params.id);
 
         if (!Number.isInteger(listingId) || listingId <= 0) {
             return res.status(400).json({ success: false, message: 'Invalid chicken listing ID.' });
+        }
+
+        const [listings] = await db.query(
+            'SELECT image FROM listings WHERE id = ? AND user_id = ?',
+            [listingId, req.user.id]
+        );
+
+        if (listings.length === 0) {
+            return res.status(404).json({ success: false, message: 'Listing not found.' });
         }
 
         const [result] = await db.query(
@@ -930,6 +1016,12 @@ app.delete('/api/listings/:id', authenticateToken, async (req, res) => {
         if (result.affectedRows === 0) {
             return res.status(404).json({ success: false, message: 'Listing not found.' });
         }
+
+        const imagePublicIds = getListingImages(listings[0].image)
+            .map(getCloudinaryPublicId)
+            .filter(Boolean)
+            .map(publicId => ({ publicId }));
+        await deleteCloudinaryImages(imagePublicIds);
 
         res.json({ success: true, message: 'Listing deleted successfully.' });
     } catch (error) {
@@ -942,7 +1034,7 @@ app.delete('/api/listings/:id', authenticateToken, async (req, res) => {
  // GET DETAILS OF ONE CHICKEN LISTING
 app.get('/api/listings/:id', authenticateToken, async (req, res) => {
     try {
-        await profileImageSchemaReady;
+        await imageStorageSchemaReady;
 
         const listingId = Number(req.params.id);
 
@@ -1126,7 +1218,7 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
 app.get('/api/auth/me', authenticateToken, async (req, res) => {
 
     try {
-        await profileImageSchemaReady;
+        await imageStorageSchemaReady;
 
         const [users] = await db.query(
             `SELECT id, full_name, email, phone, location, profile_image
@@ -1160,8 +1252,10 @@ app.post(
     authenticateToken,
     handleProfileImageUpload,
     async (req, res) => {
+        let uploadedImage;
+
         try {
-            await profileImageSchemaReady;
+            await imageStorageSchemaReady;
 
             if (!req.file) {
                 return res.status(400).json({
@@ -1176,28 +1270,28 @@ app.post(
             );
 
             if (users.length === 0) {
-                await removeUploadedImages([req.file]);
                 return res.status(404).json({
                     success: false,
                     message: 'User account not found.'
                 });
             }
 
-            const profileImage = `/uploads/${req.file.filename}`;
+            uploadedImage = await uploadImageToCloudinary(
+                req.file,
+                'chickconnect/profiles'
+            );
             await db.query(
                 'UPDATE users SET profile_image = ? WHERE id = ?',
-                [profileImage, req.user.id]
+                [uploadedImage.url, req.user.id]
             );
 
+            const profileImage = uploadedImage.url;
+            uploadedImage = null;
             const previousImage = users[0].profile_image;
-            const previousFilename = typeof previousImage === 'string'
-                ? previousImage.match(/^\/uploads\/([a-f0-9]{16}\.(?:jpg|png|webp))$/i)
-                : null;
+            const previousPublicId = getCloudinaryPublicId(previousImage);
 
-            if (previousFilename) {
-                await removeUploadedImages([{
-                    path: path.join(uploadDirectory, previousFilename[1])
-                }]);
+            if (previousPublicId) {
+                await deleteCloudinaryImages([{ publicId: previousPublicId }]);
             }
 
             res.json({
@@ -1208,8 +1302,8 @@ app.post(
                 }
             });
         } catch (error) {
-            if (req.file) {
-                await removeUploadedImages([req.file]);
+            if (uploadedImage) {
+                await deleteCloudinaryImages([uploadedImage]);
             }
 
             console.error('Profile image update error:', error);

@@ -31,10 +31,7 @@ async function loadDetails() {
         const price = Number(listing.price) || 0;
         const availableQuantity = Number(listing.quantity) || 0;
         const sellerName = String(listing.seller_name || 'Farmer');
-        const sellerImage = typeof listing.seller_profile_image === 'string' &&
-            /^\/uploads\/[a-f0-9]{16}\.(?:jpg|png|webp)$/i.test(listing.seller_profile_image)
-            ? listing.seller_profile_image
-            : '';
+        const sellerImage = getPublicImageUrl(listing.seller_profile_image);
         const sellerInitial = sellerName.trim().charAt(0).toUpperCase() || 'F';
         const sellerAvatar = `
             <div class="seller-avatar" role="img" aria-label="Seller ${escapeHTML(sellerName)}">
@@ -44,11 +41,12 @@ async function loadDetails() {
         `;
 
         const images = Array.isArray(listing.images)
-            ? listing.images.filter(image => typeof image === 'string' && image.trim())
+            ? listing.images.map(getPublicImageUrl).filter(Boolean)
             : [];
 
-        if (listing.image && !images.includes(listing.image)) {
-            images.unshift(listing.image);
+        const listingImage = getPublicImageUrl(listing.image);
+        if (listingImage && !images.includes(listingImage)) {
+            images.unshift(listingImage);
         }
 
         if (!images.length) {

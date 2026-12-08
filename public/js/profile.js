@@ -1,13 +1,9 @@
 const profileToken = localStorage.getItem('chickconnect_token');
-const profileImagePattern = /^\/uploads\/[a-f0-9]{16}\.(?:jpg|png|webp)$/i;
 
 function renderProfileAvatars(user) {
     const name = String(user.full_name || 'C').trim();
     const initial = name.charAt(0).toUpperCase() || 'C';
-    const imagePath = typeof user.profile_image === 'string' &&
-        profileImagePattern.test(user.profile_image)
-        ? user.profile_image
-        : '';
+    const imagePath = getPublicImageUrl(user.profile_image);
 
     document.querySelectorAll('[data-profile-avatar]').forEach(avatar => {
         avatar.textContent = initial;

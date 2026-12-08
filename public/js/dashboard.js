@@ -152,9 +152,11 @@ async function loadMyListings() {
 
         container.innerHTML = listings.map(listing => {
 
-            const imageUrl = Array.isArray(listing.images) && listing.images.length
-                ? listing.images[0]
-                : listing.image || '/pic/local.jpg';
+            const imageUrl = getPublicImageUrl(
+                Array.isArray(listing.images) && listing.images.length
+                    ? listing.images[0]
+                    : listing.image
+            ) || '/pic/local.jpg';
             const image = `<img src="${escapeHTML(imageUrl)}"
                                 alt="${escapeHTML(listing.title)}"
                                 class="my-listing-image"
