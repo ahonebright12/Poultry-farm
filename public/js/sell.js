@@ -3,42 +3,89 @@ const sellMessage = document.getElementById('sellMessage');
 const imageInput = document.getElementById('image');
 const imagePreviewGallery = document.getElementById('imagePreviewGallery');
 const previewText = document.getElementById('previewText');
+const videoInput = document.getElementById('listingVideo');
+const videoPreview = document.getElementById('listingVideoPreview');
 const token = localStorage.getItem('chickconnect_token');
 const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const allowedVideoTypes = ['video/mp4', 'video/webm'];
 const maximumImageSize = 5 * 1024 * 1024;
-let previewUrls = [];
+const maximumVideoSize = 50 * 1024 * 1024;
+let videoPreviewUrl = '';
+let imagePreviewGeneration = 0;
 
 if (!token) {
     window.location.href = 'login.html';
 }
 
 function clearImagePreviews() {
-    previewUrls.forEach(url => URL.revokeObjectURL(url));
-    previewUrls = [];
+    imagePreviewGeneration += 1;
     imagePreviewGallery.innerHTML = '';
     previewText.hidden = false;
     previewText.textContent = 'Your selected images will appear here.';
 }
 
-function showImagePreviews(files) {
+function clearVideoPreview() {
+    if (videoPreviewUrl) {
+        URL.revokeObjectURL(videoPreviewUrl);
+        videoPreviewUrl = '';
+    }
+
+    videoPreview.pause();
+    videoPreview.removeAttribute('src');
+    videoPreview.load();
+    videoPreview.hidden = true;
+}
+
+function readImageAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.addEventListener('load', () => {
+            if (typeof reader.result !== 'string') {
+                reject(new Error('The selected image could not be read.'));
+                return;
+            }
+
+            resolve(reader.result);
+        });
+        reader.addEventListener('error', () => {
+            reject(reader.error || new Error('The selected image could not be read.'));
+        });
+        reader.readAsDataURL(file);
+    });
+}
+
+async function showImagePreviews(files) {
     clearImagePreviews();
 
     if (!files.length) {
         return;
     }
 
+    const generation = imagePreviewGeneration;
     previewText.hidden = true;
 
-    files.forEach((file, index) => {
-        const previewUrl = URL.createObjectURL(file);
-        previewUrls.push(previewUrl);
+    try {
+        const imageSources = await Promise.all(files.map(readImageAsDataUrl));
+        if (generation !== imagePreviewGeneration) {
+            return;
+        }
 
-        const image = document.createElement('img');
-        image.src = previewUrl;
-        image.alt = `Selected chicken photo ${index + 1}`;
-        image.loading = 'lazy';
-        imagePreviewGallery.appendChild(image);
-    });
+        imageSources.forEach((source, index) => {
+            const image = document.createElement('img');
+            image.src = source;
+            image.alt = `Selected chicken photo ${index + 1}`;
+            image.loading = 'lazy';
+            imagePreviewGallery.appendChild(image);
+        });
+    } catch (error) {
+        if (generation !== imagePreviewGeneration) {
+            return;
+        }
+
+        clearImagePreviews();
+        console.error('Image preview error:', error);
+        window.showToast('Unable to preview the selected images. Please try again.', 'error');
+    }
 }
 
 imageInput.addEventListener('change', function () {
@@ -66,6 +113,31 @@ imageInput.addEventListener('change', function () {
     }
 
     showImagePreviews(files);
+});
+
+videoInput.addEventListener('change', function () {
+    clearVideoPreview();
+
+    const file = this.files && this.files[0];
+    if (!file) {
+        return;
+    }
+
+    if (!allowedVideoTypes.includes(file.type)) {
+        window.showToast('Choose an MP4 or WebM video.', 'warning');
+        this.value = '';
+        return;
+    }
+
+    if (file.size > maximumVideoSize) {
+        window.showToast('The listing video must be 50 MB or smaller.', 'warning');
+        this.value = '';
+        return;
+    }
+
+    videoPreviewUrl = URL.createObjectURL(file);
+    videoPreview.src = videoPreviewUrl;
+    videoPreview.hidden = false;
 });
 
 sellForm.addEventListener('submit', async function (event) {
@@ -106,6 +178,7 @@ sellForm.addEventListener('submit', async function (event) {
 
         sellForm.reset();
         showImagePreviews([]);
+        clearVideoPreview();
 
     } catch (error) {
         console.error('Publishing error:', error);
@@ -116,4 +189,7 @@ sellForm.addEventListener('submit', async function (event) {
     }
 });
 
-window.addEventListener('beforeunload', clearImagePreviews);
+window.addEventListener('beforeunload', () => {
+    clearImagePreviews();
+    clearVideoPreview();
+});

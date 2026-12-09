@@ -131,6 +131,25 @@
     </div>
 </div>
 
+                        <div class="sell-form-group">
+                            <label for="listingVideo">Listing Video (optional)</label>
+                            <input
+                                type="file"
+                                id="listingVideo"
+                                name="video"
+                                accept="video/mp4,video/webm"
+                            >
+                            <small>Select one MP4 or WebM video up to 50 MB.</small>
+                            <video
+                                id="listingVideoPreview"
+                                class="listing-video-preview"
+                                controls
+                                muted
+                                preload="metadata"
+                                hidden
+                            ></video>
+                        </div>
+
     
                         <button type="submit" class="sell-button">
                             Publish Listing

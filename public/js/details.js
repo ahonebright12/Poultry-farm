@@ -49,6 +49,8 @@ async function loadDetails() {
             images.unshift(listingImage);
         }
 
+        const videoUrl = getPublicImageUrl(listing.video_url);
+
         if (!images.length) {
             images.push('/pic/local.jpg');
         }
@@ -92,6 +94,16 @@ async function loadDetails() {
                                          onerror="this.onerror=null;this.src='/pic/local.jpg'">
                                 </button>
                             `).join('')}
+                        </div>
+                    ` : ''}
+
+                    ${videoUrl ? `
+                        <div class="listing-video">
+                            <h3>Listing video</h3>
+                            <video class="listing-video-player" controls preload="metadata" playsinline>
+                                <source src="${escapeHTML(videoUrl)}">
+                                Your browser does not support video playback.
+                            </video>
                         </div>
                     ` : ''}
 

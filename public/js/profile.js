@@ -1,5 +1,4 @@
 const profileToken = localStorage.getItem('chickconnect_token');
-
 function renderProfileAvatars(user) {
     const name = String(user.full_name || 'C').trim();
     const initial = name.charAt(0).toUpperCase() || 'C';

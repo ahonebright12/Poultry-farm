@@ -16,6 +16,9 @@ const db = require('../config/database');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const frontendOrigin = (
+    process.env.FRONTEND_URL || 'http://localhost:3000'
+).replace(/\/+$/, '');
 const jwtSecret = process.env.JWT_SECRET;
 const publicDirectory = path.resolve(__dirname, '..', 'public');
 const cloudinaryConfigured = Boolean(
@@ -23,11 +26,17 @@ const cloudinaryConfigured = Boolean(
     process.env.CLOUDINARY_API_KEY &&
     process.env.CLOUDINARY_API_SECRET
 );
-const imageExtensions = {
+const imageMimeTypes = {
     'image/jpeg': '.jpg',
     'image/png': '.png',
     'image/webp': '.webp'
 };
+const videoMimeTypes = {
+    'video/mp4': '.mp4',
+    'video/webm': '.webm'
+};
+const maximumImageSize = 5 * 1024 * 1024;
+const maximumVideoSize = 50 * 1024 * 1024;
 
 if (cloudinaryConfigured) {
     cloudinary.config({
@@ -70,7 +79,7 @@ const registrationRateLimiter = rateLimit({
 const imageStorage = multer.memoryStorage();
 
 function filterImageFile(req, file, callback) {
-    if (!imageExtensions[file.mimetype]) {
+    if (!imageMimeTypes[file.mimetype]) {
         const error = new Error('Please upload JPG, PNG, or WebP images only.');
         error.code = 'UNSUPPORTED_IMAGE_TYPE';
         return callback(error);
@@ -79,14 +88,79 @@ function filterImageFile(req, file, callback) {
     callback(null, true);
 }
 
-const listingImageUpload = multer({
-    storage: imageStorage,
-    limits: {
-        files: 5,
-        fileSize: 5 * 1024 * 1024
+function filterListingMediaFile(req, file, callback) {
+    const isImage = file.fieldname === 'images' && imageMimeTypes[file.mimetype];
+    const isVideo = file.fieldname === 'video' && videoMimeTypes[file.mimetype];
+
+    if (!isImage && !isVideo) {
+        const error = new Error(
+            'Use JPG, PNG, or WebP photos and MP4 or WebM videos.'
+        );
+        error.code = 'UNSUPPORTED_MEDIA_TYPE';
+        return callback(error);
+    }
+
+    callback(null, true);
+}
+
+const listingMediaStorage = {
+    _handleFile(req, file, callback) {
+        const fileLimit = file.fieldname === 'video'
+            ? maximumVideoSize
+            : maximumImageSize;
+        const chunks = [];
+        let size = 0;
+        let failed = false;
+
+        file.stream.on('data', chunk => {
+            size += chunk.length;
+            if (size > fileLimit) {
+                if (!failed) {
+                    failed = true;
+                    chunks.length = 0;
+                    callback(new multer.MulterError('LIMIT_FILE_SIZE', file.fieldname));
+                }
+                return;
+            }
+
+            if (!failed) {
+                chunks.push(chunk);
+            }
+        });
+
+        file.stream.once('error', error => {
+            if (!failed) {
+                failed = true;
+                callback(error);
+            }
+        });
+
+        file.stream.once('end', () => {
+            if (!failed) {
+                callback(null, {
+                    buffer: Buffer.concat(chunks, size),
+                    size
+                });
+            }
+        });
     },
-    fileFilter: filterImageFile
-});
+    _removeFile(req, file, callback) {
+        delete file.buffer;
+        callback(null);
+    }
+};
+
+const listingMediaUpload = multer({
+    storage: listingMediaStorage,
+    limits: {
+        files: 6,
+        fileSize: maximumVideoSize
+    },
+    fileFilter: filterListingMediaFile
+}).fields([
+    { name: 'images', maxCount: 5 },
+    { name: 'video', maxCount: 1 }
+]);
 
 const profileImageUpload = multer({
     storage: imageStorage,
@@ -103,11 +177,12 @@ app.use(helmet({
         directives: {
             defaultSrc: ["'self'"],
             baseUri: ["'self'"],
-            connectSrc: ["'self'", 'https://poultry-farm-ymvi.onrender.com'],
+            connectSrc: ["'self'"],
             fontSrc: ["'self'", 'https://fonts.gstatic.com'],
             formAction: ["'self'"],
             frameAncestors: ["'none'"],
-            imgSrc: ["'self'", 'data:', 'https:'],
+            imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+            mediaSrc: ["'self'", 'blob:', 'https://res.cloudinary.com'],
             objectSrc: ["'none'"],
             scriptSrc: ["'self'"],
             styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
@@ -116,10 +191,7 @@ app.use(helmet({
     }
 }));
 app.use(cors({
-    origin: [
-        'https://poultry-farm-4rj04t4tl-ahonebright12.vercel.app'
-    ],
-    credentials: true
+    origin: frontendOrigin
 }));
 app.use(express.json({ limit: '32kb' }));
 app.use('/api', (req, res, next) => {
@@ -133,26 +205,24 @@ app.use('/uploads', (req, res, next) => {
 app.use(express.static(publicDirectory));
 
 function cloudinaryConfigurationError() {
-    const error = new Error(
+    return new Error(
         'Image storage is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.'
     );
-    error.code = 'CLOUDINARY_NOT_CONFIGURED';
-    return error;
 }
 
-function uploadImageToCloudinary(file, folder) {
+function uploadToCloudinary(file, folder, resourceType) {
     if (!cloudinaryConfigured) {
         return Promise.reject(cloudinaryConfigurationError());
     }
     if (!file || !Buffer.isBuffer(file.buffer)) {
-        return Promise.reject(new Error('The uploaded image data is unavailable.'));
+        return Promise.reject(new Error('The uploaded media data is unavailable.'));
     }
 
     return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream({
             folder,
             public_id: crypto.randomBytes(16).toString('hex'),
-            resource_type: 'image'
+            resource_type: resourceType
         }, (error, result) => {
             if (error) {
                 reject(error);
@@ -161,7 +231,8 @@ function uploadImageToCloudinary(file, folder) {
             } else {
                 resolve({
                     url: result.secure_url,
-                    publicId: result.public_id
+                    publicId: result.public_id,
+                    resourceType
                 });
             }
         });
@@ -173,49 +244,58 @@ function uploadImageToCloudinary(file, folder) {
     });
 }
 
-async function deleteCloudinaryImages(images) {
-    await Promise.all(images.map(async image => {
-        if (!image || !image.publicId) {
+async function deleteCloudinaryAssets(assets) {
+    await Promise.all(assets.map(async asset => {
+        if (!asset || !asset.publicId) {
             return;
         }
 
         try {
-            const result = await cloudinary.uploader.destroy(image.publicId, {
-                resource_type: 'image'
+            const result = await cloudinary.uploader.destroy(asset.publicId, {
+                resource_type: asset.resourceType || 'image'
             });
             if (result.result !== 'ok' && result.result !== 'not found') {
-                console.error('Cloudinary did not delete an image:', result);
+                console.error('Cloudinary did not delete media:', result);
             }
         } catch (error) {
-            console.error('Unable to delete an image from Cloudinary:', error);
+            console.error('Unable to delete media from Cloudinary:', error);
         }
     }));
 }
 
-function getCloudinaryPublicId(imageUrl) {
-    if (typeof imageUrl !== 'string') {
+function getCloudinaryAsset(mediaUrl) {
+    if (typeof mediaUrl !== 'string') {
         return null;
     }
 
-    const match = imageUrl.match(
-        /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/(?:v\d+\/)?(.+)$/i
+    const match = mediaUrl.match(
+        /^https:\/\/res\.cloudinary\.com\/[^/]+\/(image|video)\/upload\/(?:v\d+\/)?(.+)$/i
     );
     if (!match) {
         return null;
     }
 
-    const publicId = match[1].replace(/\.(?:jpg|jpeg|png|webp)$/i, '');
+    const resourceType = match[1].toLowerCase();
+    const extensionPattern = resourceType === 'video'
+        ? /\.(?:mp4|webm|mov|m4v|avi|mkv)$/i
+        : /\.(?:jpg|jpeg|png|webp)$/i;
+    const publicId = match[2].replace(extensionPattern, '');
+
     try {
-        return decodeURIComponent(publicId);
+        return {
+            publicId: decodeURIComponent(publicId),
+            resourceType
+        };
     } catch (error) {
-        return publicId;
+        return { publicId, resourceType };
     }
 }
 
-function handleListingImageUpload(req, res, next) {
-    listingImageUpload.array('images', 5)(req, res, async error => {
+function handleListingMediaUpload(req, res, next) {
+    listingMediaUpload(req, res, error => {
         if (!error) {
-            if (!cloudinaryConfigured && req.files && req.files.length > 0) {
+            const files = Object.values(req.files || {}).flat();
+            if (!cloudinaryConfigured && files.length > 0) {
                 return res.status(503).json({
                     success: false,
                     message: cloudinaryConfigurationError().message
@@ -225,18 +305,24 @@ function handleListingImageUpload(req, res, next) {
             return next();
         }
 
-        if (error instanceof multer.MulterError || error.code === 'UNSUPPORTED_IMAGE_TYPE') {
+        if (error instanceof multer.MulterError) {
             const message = error.code === 'LIMIT_FILE_SIZE'
-                ? 'Each chicken image must be 5 MB or smaller.'
+                ? error.field === 'video'
+                    ? 'The listing video must be 50 MB or smaller.'
+                    : 'Each chicken image must be 5 MB or smaller.'
                 : error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE'
-                    ? 'You can upload up to 5 chicken images.'
+                    ? 'You can upload up to 5 photos and 1 video per listing.'
                     : error.message;
 
             return res.status(400).json({ message });
         }
 
+        if (error.code === 'UNSUPPORTED_MEDIA_TYPE') {
+            return res.status(400).json({ message: error.message });
+        }
+
         console.error('Listing image upload error:', error);
-        return res.status(500).json({ message: 'Unable to upload chicken images.' });
+        return res.status(500).json({ message: 'Unable to upload listing media.' });
     });
 }
 
@@ -318,6 +404,16 @@ async function ensureImageStorageSchema() {
     } else if (!/text/i.test(listingImageColumns[0].Type)) {
         await db.query(
             'ALTER TABLE listings MODIFY image TEXT NULL'
+        );
+    }
+
+    const [listingVideoColumns] = await db.query(
+        "SHOW COLUMNS FROM listings LIKE 'video_url'"
+    );
+
+    if (listingVideoColumns.length === 0) {
+        await db.query(
+            'ALTER TABLE listings ADD COLUMN video_url TEXT NULL'
         );
     }
 }
@@ -847,9 +943,10 @@ app.delete('/api/orders', authenticateToken, async (req, res) => {
 });
 
 // CREATE A CHICKEN LISTING
-app.post('/api/listings', authenticateToken, handleListingImageUpload, async (req, res) => {
-    const uploadedFiles = req.files || [];
+app.post('/api/listings', authenticateToken, handleListingMediaUpload, async (req, res) => {
+    const uploadedFiles = req.files || {};
     const uploadedImages = [];
+    const uploadedAssets = [];
 
     try {
         await imageStorageSchemaReady;
@@ -882,10 +979,22 @@ app.post('/api/listings', authenticateToken, handleListingImageUpload, async (re
             });
         }
 
-        for (const file of uploadedFiles) {
-            uploadedImages.push(
-                await uploadImageToCloudinary(file, 'chickconnect/listings')
+        for (const file of uploadedFiles.images || []) {
+            const uploadedImage = await uploadToCloudinary(
+                file,
+                'Poultry-farm',
+                'image'
             );
+            uploadedImages.push(uploadedImage);
+            uploadedAssets.push(uploadedImage);
+        }
+
+        const videoFile = (uploadedFiles.video || [])[0];
+        const uploadedVideo = videoFile
+            ? await uploadToCloudinary(videoFile, 'Poultry-farm', 'video')
+            : null;
+        if (uploadedVideo) {
+            uploadedAssets.push(uploadedVideo);
         }
 
         const images = uploadedImages.length
@@ -899,8 +1008,8 @@ app.post('/api/listings', authenticateToken, handleListingImageUpload, async (re
         const [result] = await db.query(
             `INSERT INTO listings
             (user_id, title, description, chicken_type,
-             quantity, price, location, image, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'available')`,
+             quantity, price, location, image, video_url, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'available')`,
             [
                 req.user.id,
                 title,
@@ -909,7 +1018,8 @@ app.post('/api/listings', authenticateToken, handleListingImageUpload, async (re
                 Number(quantity),
                 Number(price),
                 location,
-                storedImages
+                storedImages,
+                uploadedVideo ? uploadedVideo.url : null
             ]
         );
 
@@ -920,7 +1030,7 @@ app.post('/api/listings', authenticateToken, handleListingImageUpload, async (re
         });
 
     } catch (error) {
-        await deleteCloudinaryImages(uploadedImages);
+        await deleteCloudinaryAssets(uploadedAssets);
         console.error('Listing Error:', error);
 
         res.status(500).json({
@@ -970,7 +1080,7 @@ app.get('/api/my-listings', authenticateToken, async (req, res) => {
 
         const [listings] = await db.query(
             `SELECT id, title, description, chicken_type,
-                    quantity, price, location, image, status, created_at
+                    quantity, price, location, image, video_url, status, created_at
              FROM listings
              WHERE user_id = ?
              ORDER BY created_at DESC`,
@@ -1004,7 +1114,7 @@ app.delete('/api/listings/:id', authenticateToken, async (req, res) => {
         }
 
         const [listings] = await db.query(
-            'SELECT image FROM listings WHERE id = ? AND user_id = ?',
+            'SELECT image, video_url FROM listings WHERE id = ? AND user_id = ?',
             [listingId, req.user.id]
         );
 
@@ -1021,11 +1131,14 @@ app.delete('/api/listings/:id', authenticateToken, async (req, res) => {
             return res.status(404).json({ success: false, message: 'Listing not found.' });
         }
 
-        const imagePublicIds = getListingImages(listings[0].image)
-            .map(getCloudinaryPublicId)
-            .filter(Boolean)
-            .map(publicId => ({ publicId }));
-        await deleteCloudinaryImages(imagePublicIds);
+        const assets = getListingImages(listings[0].image)
+            .map(getCloudinaryAsset)
+            .filter(Boolean);
+        const videoAsset = getCloudinaryAsset(listings[0].video_url);
+        if (videoAsset) {
+            assets.push(videoAsset);
+        }
+        await deleteCloudinaryAssets(assets);
 
         res.json({ success: true, message: 'Listing deleted successfully.' });
     } catch (error) {
@@ -1280,9 +1393,10 @@ app.post(
                 });
             }
 
-            uploadedImage = await uploadImageToCloudinary(
+            uploadedImage = await uploadToCloudinary(
                 req.file,
-                'chickconnect/profiles'
+                'Poultry-farm',
+                'image'
             );
             await db.query(
                 'UPDATE users SET profile_image = ? WHERE id = ?',
@@ -1292,10 +1406,10 @@ app.post(
             const profileImage = uploadedImage.url;
             uploadedImage = null;
             const previousImage = users[0].profile_image;
-            const previousPublicId = getCloudinaryPublicId(previousImage);
+            const previousAsset = getCloudinaryAsset(previousImage);
 
-            if (previousPublicId) {
-                await deleteCloudinaryImages([{ publicId: previousPublicId }]);
+            if (previousAsset) {
+                await deleteCloudinaryAssets([previousAsset]);
             }
 
             res.json({
@@ -1307,7 +1421,7 @@ app.post(
             });
         } catch (error) {
             if (uploadedImage) {
-                await deleteCloudinaryImages([uploadedImage]);
+                await deleteCloudinaryAssets([uploadedImage]);
             }
 
             console.error('Profile image update error:', error);

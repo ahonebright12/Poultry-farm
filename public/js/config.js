@@ -1,4 +1,6 @@
-const API_URL = 'https://poultry-farm-ymvi.onrender.com';
+const API_URL = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? ''
+    : 'https://poultry-farm-ymvi.onrender.com';
 
 function getPublicImageUrl(value) {
     if (typeof value !== 'string' || !value.trim()) {

@@ -3450,6 +3450,14 @@ h2 {
     z-index: 1000;
 }
 
+.sidebar-toggle {
+    display: none;
+}
+
+.sidebar-mobile-panel {
+    display: contents;
+}
+
 /* Keep dashboard content beside the sidebar */
 .dashboard-main {
     margin-left: 260px;
@@ -3704,6 +3712,19 @@ h2 {
     border: 1px solid var(--line);
 }
 
+.listing-video-preview {
+    display: block;
+    width: 100%;
+    max-height: 360px;
+    margin-top: 12px;
+    border-radius: 9px;
+    background: #000;
+}
+
+.listing-video-preview[hidden] {
+    display: none;
+}
+
 /* =================================
    CHICKLY CHICKEN DETAILS PAGE
 ================================= */
@@ -3849,6 +3870,19 @@ h2 {
     height: 100%;
     object-fit: cover;
     border-radius: 6px;
+}
+
+.listing-video {
+    margin-top: 18px;
+}
+
+.listing-video-player {
+    display: block;
+    width: 100%;
+    max-height: 450px;
+    aspect-ratio: 16 / 9;
+    border-radius: 13px;
+    background: #000;
 }
 
 /* PRODUCT INFORMATION */
@@ -4033,47 +4067,107 @@ h2 {
         position: fixed;
         top: 0;
         left: 0;
-        width: 76px;
-        min-width: 76px;
-        height: 100vh;
-        padding: 20px 10px;
+        right: 0;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        max-height: 100vh;
+        padding: 10px 16px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        overflow: visible;
     }
 
     .dashboard-page .dashboard-layout > .dashboard-main {
-        width: calc(100% - 76px);
-        margin-left: 76px;
+        width: 100%;
+        margin-left: 0;
+        padding-top: 86px;
     }
 
     .dashboard-page .dashboard-sidebar .brand {
-        justify-content: center;
-        margin-bottom: 35px;
+        justify-content: flex-start;
+        margin: 0;
     }
 
-    .dashboard-page .dashboard-sidebar .brand > span:last-child,
-    .dashboard-page .dashboard-sidebar .sidebar-profile > div:last-child {
+    .dashboard-page .dashboard-sidebar .brand > span:last-child {
+        display: inline;
+    }
+
+    .dashboard-page .sidebar-toggle {
+        display: inline-grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--white);
+        cursor: pointer;
+    }
+
+    .dashboard-page .sidebar-toggle .app-icon {
+        width: 23px;
+        height: 23px;
+    }
+
+    .dashboard-page .sidebar-toggle:focus-visible,
+    .dashboard-page .sidebar-link:focus-visible,
+    .dashboard-page .sidebar-logout:focus-visible {
+        outline: 3px solid var(--lavender);
+        outline-offset: 2px;
+    }
+
+    .dashboard-page .dashboard-sidebar .sidebar-mobile-panel {
         display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        max-height: calc(100vh - 64px);
+        padding: 12px 16px 16px;
+        overflow-y: auto;
+        background: var(--purple-dark);
+        box-shadow: 0 12px 24px rgba(24, 10, 63, 0.24);
+    }
+
+    .dashboard-page .dashboard-sidebar.is-open .sidebar-mobile-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .dashboard-page .dashboard-sidebar .sidebar-menu {
+        gap: 4px;
     }
 
     .dashboard-page .dashboard-sidebar .sidebar-link {
-        justify-content: center;
-        padding: 13px 5px;
-        font-size: 0;
+        justify-content: flex-start;
+        padding: 12px 14px;
+        font-size: 14px;
     }
 
     .dashboard-page .dashboard-sidebar .sidebar-link span {
-        font-size: 19px;
+        font-size: 18px;
     }
 
     .dashboard-page .dashboard-sidebar .sidebar-profile {
-        justify-content: center;
-        padding: 9px 3px;
+        justify-content: flex-start;
+        margin-top: 4px;
+        padding: 12px;
+    }
+
+    .dashboard-page .dashboard-sidebar .sidebar-profile > div:last-child {
+        display: flex;
     }
 
     .dashboard-page .dashboard-sidebar .sidebar-logout {
         width: 100%;
-        padding: 8px 0;
-        font-size: 10px;
-        text-align: center;
-        white-space: nowrap;
+        margin-top: 0;
+        padding: 12px;
+        font-size: 13px;
+        text-align: left;
+        white-space: normal;
     }
 }

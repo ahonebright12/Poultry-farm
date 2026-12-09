@@ -17,6 +17,45 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         sidebarContainer.innerHTML = await response.text();
 
+        const sidebar = sidebarContainer.querySelector('.dashboard-sidebar');
+        const menuToggle = sidebar.querySelector('.sidebar-toggle');
+
+        function setMenuOpen(isOpen) {
+            sidebar.classList.toggle('is-open', isOpen);
+            menuToggle.setAttribute('aria-expanded', String(isOpen));
+            menuToggle.setAttribute(
+                'aria-label',
+                isOpen ? 'Close navigation' : 'Open navigation'
+            );
+        }
+
+        menuToggle.addEventListener('click', function () {
+            setMenuOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
+        });
+
+        sidebar.querySelectorAll('.sidebar-link').forEach(link => {
+            link.addEventListener('click', () => setMenuOpen(false));
+        });
+
+        document.addEventListener('click', event => {
+            if (!sidebar.contains(event.target)) {
+                setMenuOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && sidebar.classList.contains('is-open')) {
+                setMenuOpen(false);
+                menuToggle.focus();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) {
+                setMenuOpen(false);
+            }
+        });
+
         // Highlight the current page
         const currentPage = window.location.pathname.split('/').pop();
 
