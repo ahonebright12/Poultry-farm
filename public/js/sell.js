@@ -10,15 +10,16 @@ const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const allowedVideoTypes = ['video/mp4', 'video/webm'];
 const maximumImageSize = 5 * 1024 * 1024;
 const maximumVideoSize = 50 * 1024 * 1024;
+let previewUrls = [];
 let videoPreviewUrl = '';
-let imagePreviewGeneration = 0;
 
 if (!token) {
     window.location.href = 'login.html';
 }
 
 function clearImagePreviews() {
-    imagePreviewGeneration += 1;
+    previewUrls.forEach(url => URL.revokeObjectURL(url));
+    previewUrls = [];
     imagePreviewGallery.innerHTML = '';
     previewText.hidden = false;
     previewText.textContent = 'Your selected images will appear here.';
@@ -36,56 +37,25 @@ function clearVideoPreview() {
     videoPreview.hidden = true;
 }
 
-function readImageAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.addEventListener('load', () => {
-            if (typeof reader.result !== 'string') {
-                reject(new Error('The selected image could not be read.'));
-                return;
-            }
-
-            resolve(reader.result);
-        });
-        reader.addEventListener('error', () => {
-            reject(reader.error || new Error('The selected image could not be read.'));
-        });
-        reader.readAsDataURL(file);
-    });
-}
-
-async function showImagePreviews(files) {
+function showImagePreviews(files) {
     clearImagePreviews();
 
     if (!files.length) {
         return;
     }
 
-    const generation = imagePreviewGeneration;
     previewText.hidden = true;
 
-    try {
-        const imageSources = await Promise.all(files.map(readImageAsDataUrl));
-        if (generation !== imagePreviewGeneration) {
-            return;
-        }
+    files.forEach((file, index) => {
+        const previewUrl = URL.createObjectURL(file);
+        previewUrls.push(previewUrl);
 
-        imageSources.forEach((source, index) => {
-            const image = document.createElement('img');
-            image.src = source;
-            image.alt = `Selected chicken photo ${index + 1}`;
-            image.loading = 'lazy';
-            imagePreviewGallery.appendChild(image);
-        });
-    } catch (error) {
-        if (generation !== imagePreviewGeneration) {
-            return;
-        }
-
-        clearImagePreviews();
-        console.error('Image preview error:', error);
-        window.showToast('Unable to preview the selected images. Please try again.', 'error');
-    }
+        const image = document.createElement('img');
+        image.src = previewUrl;
+        image.alt = `Selected chicken photo ${index + 1}`;
+        image.loading = 'lazy';
+        imagePreviewGallery.appendChild(image);
+    });
 }
 
 imageInput.addEventListener('change', function () {

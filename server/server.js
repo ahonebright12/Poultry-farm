@@ -181,8 +181,8 @@ app.use(helmet({
             fontSrc: ["'self'", 'https://fonts.gstatic.com'],
             formAction: ["'self'"],
             frameAncestors: ["'none'"],
-            imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-            mediaSrc: ["'self'", 'blob:', 'https://res.cloudinary.com'],
+            imgSrc: ["'self'", 'data:', 'https:'],
+            mediaSrc: ["'self'", 'https://res.cloudinary.com'],
             objectSrc: ["'none'"],
             scriptSrc: ["'self'"],
             styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
@@ -383,6 +383,26 @@ function normalizeListingImages(listing) {
 }
 
 async function ensureImageStorageSchema() {
+    const [userRoleColumns] = await db.query(
+        "SHOW COLUMNS FROM users LIKE 'role'"
+    );
+
+    if (userRoleColumns.length === 0) {
+        await db.query(
+            "ALTER TABLE users ADD COLUMN role VARCHAR(16) NOT NULL DEFAULT 'user'"
+        );
+    }
+
+    const [userStatusColumns] = await db.query(
+        "SHOW COLUMNS FROM users LIKE 'status'"
+    );
+
+    if (userStatusColumns.length === 0) {
+        await db.query(
+            "ALTER TABLE users ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'active'"
+        );
+    }
+
     const [profileColumns] = await db.query(
         "SHOW COLUMNS FROM users LIKE 'profile_image'"
     );
@@ -416,6 +436,16 @@ async function ensureImageStorageSchema() {
             'ALTER TABLE listings ADD COLUMN video_url TEXT NULL'
         );
     }
+
+    const [listingVisibilityColumns] = await db.query(
+        "SHOW COLUMNS FROM listings LIKE 'is_hidden'"
+    );
+
+    if (listingVisibilityColumns.length === 0) {
+        await db.query(
+            'ALTER TABLE listings ADD COLUMN is_hidden TINYINT(1) NOT NULL DEFAULT 0'
+        );
+    }
 }
 
 const imageStorageSchemaReady = ensureImageStorageSchema();
@@ -437,6 +467,485 @@ app.get('/api/status', async (req, res) => {
             success: false,
             message: 'Database connection failed.'
         });
+    }
+});
+
+function readAdminListOptions(req, res) {
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    const search = req.query.q === undefined ? '' : req.query.q;
+
+    if (
+        !Number.isSafeInteger(page) ||
+        page < 1 ||
+        page > 100000 ||
+        typeof search !== 'string' ||
+        search.trim().length > 100
+    ) {
+        res.status(400).json({
+            success: false,
+            message: 'Provide a valid page number and search query.'
+        });
+        return null;
+    }
+
+    const pageSize = 20;
+    return {
+        page,
+        pageSize,
+        offset: (page - 1) * pageSize,
+        search: search.trim()
+    };
+}
+
+app.get('/api/admin/overview', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await imageStorageSchemaReady;
+        const [userRows, listingRows, orderRows] = await Promise.all([
+            db.query(
+                `SELECT COUNT(*) AS totalUsers,
+                        SUM(status = 'active') AS activeUsers,
+                        SUM(status = 'suspended') AS suspendedUsers
+                 FROM users`
+            ),
+            db.query(
+                `SELECT COUNT(*) AS totalListings,
+                        SUM(listings.status = 'available'
+                            AND listings.is_hidden = 0
+                            AND users.status = 'active') AS activeListings,
+                        SUM(listings.is_hidden = 1) AS hiddenListings
+                 FROM listings
+                 JOIN users ON users.id = listings.user_id`
+            ),
+            db.query(
+                `SELECT COUNT(*) AS totalOrders,
+                        SUM(status = 'pending') AS pendingOrders,
+                        SUM(status = 'completed') AS completedOrders,
+                        COALESCE(SUM(CASE WHEN status = 'completed'
+                            THEN total_amount ELSE 0 END), 0) AS completedRevenue
+                 FROM orders`
+            )
+        ]);
+        const users = userRows[0][0];
+        const listings = listingRows[0][0];
+        const orders = orderRows[0][0];
+
+        res.json({
+            success: true,
+            overview: {
+                totalUsers: Number(users.totalUsers) || 0,
+                activeUsers: Number(users.activeUsers) || 0,
+                suspendedUsers: Number(users.suspendedUsers) || 0,
+                totalListings: Number(listings.totalListings) || 0,
+                activeListings: Number(listings.activeListings) || 0,
+                hiddenListings: Number(listings.hiddenListings) || 0,
+                totalOrders: Number(orders.totalOrders) || 0,
+                pendingOrders: Number(orders.pendingOrders) || 0,
+                completedOrders: Number(orders.completedOrders) || 0,
+                completedRevenue: Number(orders.completedRevenue) || 0
+            }
+        });
+    } catch (error) {
+        console.error('Admin overview error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to load the administrator overview.'
+        });
+    }
+});
+
+app.get('/api/admin/users', authenticateToken, requireAdmin, async (req, res) => {
+    const options = readAdminListOptions(req, res);
+    if (!options) return;
+
+    try {
+        const searchTerm = `%${options.search}%`;
+        const whereClause = options.search
+            ? 'WHERE full_name LIKE ? OR email LIKE ?'
+            : '';
+        const searchParams = options.search
+            ? [searchTerm, searchTerm]
+            : [];
+        const [countRows, userRows] = await Promise.all([
+            db.query(
+                `SELECT COUNT(*) AS total FROM users ${whereClause}`,
+                searchParams
+            ),
+            db.query(
+                `SELECT id, full_name, email, role, status, created_at
+                 FROM users ${whereClause}
+                 ORDER BY created_at DESC
+                 LIMIT ? OFFSET ?`,
+                [...searchParams, options.pageSize, options.offset]
+            )
+        ]);
+
+        res.json({
+            success: true,
+            users: userRows[0],
+            page: options.page,
+            pageSize: options.pageSize,
+            total: Number(countRows[0][0].total) || 0
+        });
+    } catch (error) {
+        console.error('Admin user list error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve user accounts.'
+        });
+    }
+});
+
+app.get('/api/admin/listings', authenticateToken, requireAdmin, async (req, res) => {
+    const options = readAdminListOptions(req, res);
+    if (!options) return;
+
+    try {
+        const searchTerm = `%${options.search}%`;
+        const whereClause = options.search
+            ? 'WHERE listings.title LIKE ? OR listings.chicken_type LIKE ? OR listings.location LIKE ? OR users.full_name LIKE ?'
+            : '';
+        const searchParams = options.search
+            ? [searchTerm, searchTerm, searchTerm, searchTerm]
+            : [];
+        const [countRows, listingRows] = await Promise.all([
+            db.query(
+                `SELECT COUNT(*) AS total
+                 FROM listings
+                 JOIN users ON users.id = listings.user_id
+                 ${whereClause}`,
+                searchParams
+            ),
+            db.query(
+                `SELECT listings.id, listings.title, listings.chicken_type,
+                        listings.quantity, listings.price, listings.location,
+                        listings.status, listings.is_hidden, listings.created_at,
+                        users.full_name AS seller_name
+                 FROM listings
+                 JOIN users ON users.id = listings.user_id
+                 ${whereClause}
+                 ORDER BY listings.created_at DESC
+                 LIMIT ? OFFSET ?`,
+                [...searchParams, options.pageSize, options.offset]
+            )
+        ]);
+
+        res.json({
+            success: true,
+            listings: listingRows[0],
+            page: options.page,
+            pageSize: options.pageSize,
+            total: Number(countRows[0][0].total) || 0
+        });
+    } catch (error) {
+        console.error('Admin listing list error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve chicken listings.'
+        });
+    }
+});
+
+app.get('/api/admin/orders', authenticateToken, requireAdmin, async (req, res) => {
+    const options = readAdminListOptions(req, res);
+    if (!options) return;
+
+    try {
+        const searchTerm = `%${options.search}%`;
+        const whereClause = options.search
+            ? 'WHERE CAST(orders.id AS CHAR) LIKE ? OR listings.title LIKE ? OR buyers.full_name LIKE ? OR sellers.full_name LIKE ?'
+            : '';
+        const searchParams = options.search
+            ? [searchTerm, searchTerm, searchTerm, searchTerm]
+            : [];
+        const fromClause = `FROM orders
+            JOIN listings ON listings.id = orders.listing_id
+            JOIN users AS buyers ON buyers.id = orders.buyer_id
+            JOIN users AS sellers ON sellers.id = orders.seller_id`;
+        const [countRows, orderRows] = await Promise.all([
+            db.query(
+                `SELECT COUNT(*) AS total ${fromClause} ${whereClause}`,
+                searchParams
+            ),
+            db.query(
+                `SELECT orders.id, orders.listing_id, orders.quantity,
+                        orders.total_amount, orders.status, orders.created_at,
+                        listings.title AS listing_title,
+                        buyers.full_name AS buyer_name,
+                        sellers.full_name AS seller_name
+                 ${fromClause} ${whereClause}
+                 ORDER BY orders.created_at DESC
+                 LIMIT ? OFFSET ?`,
+                [...searchParams, options.pageSize, options.offset]
+            )
+        ]);
+
+        res.json({
+            success: true,
+            orders: orderRows[0],
+            page: options.page,
+            pageSize: options.pageSize,
+            total: Number(countRows[0][0].total) || 0
+        });
+    } catch (error) {
+        console.error('Admin order list error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve orders.'
+        });
+    }
+});
+
+app.patch('/api/admin/users/:id/status', authenticateToken, requireAdmin, async (req, res) => {
+    const userId = Number(req.params.id);
+    const nextStatus = req.body && req.body.status;
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid user ID.'
+        });
+    }
+
+    if (!['active', 'suspended'].includes(nextStatus)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Choose active or suspended as the account status.'
+        });
+    }
+
+    if (userId === Number(req.user.id)) {
+        return res.status(409).json({
+            success: false,
+            message: 'You cannot change your own account status.'
+        });
+    }
+
+    try {
+        const [users] = await db.query(
+            'SELECT id, role, status FROM users WHERE id = ?',
+            [userId]
+        );
+
+        if (users.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'User account not found.'
+            });
+        }
+
+        if (users[0].role === 'admin') {
+            return res.status(409).json({
+                success: false,
+                message: 'Administrator accounts cannot be suspended here.'
+            });
+        }
+
+        if (users[0].status !== nextStatus) {
+            const [result] = await db.query(
+                'UPDATE users SET status = ? WHERE id = ? AND role = ?',
+                [nextStatus, userId, 'user']
+            );
+            if (result.affectedRows !== 1) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'The account changed before this update could be saved. Refresh and try again.'
+                });
+            }
+        }
+
+        res.json({
+            success: true,
+            message: nextStatus === 'suspended'
+                ? 'Account suspended.'
+                : 'Account reactivated.',
+            userId,
+            status: nextStatus
+        });
+    } catch (error) {
+        console.error('Admin user status error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to update the user account.'
+        });
+    }
+});
+
+app.patch('/api/admin/listings/:id/visibility', authenticateToken, requireAdmin, async (req, res) => {
+    const listingId = Number(req.params.id);
+    const hidden = req.body && req.body.hidden;
+
+    if (!Number.isInteger(listingId) || listingId <= 0) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid listing ID.'
+        });
+    }
+
+    if (typeof hidden !== 'boolean') {
+        return res.status(400).json({
+            success: false,
+            message: 'Choose whether the listing should be hidden.'
+        });
+    }
+
+    try {
+        const [result] = await db.query(
+            'UPDATE listings SET is_hidden = ? WHERE id = ?',
+            [hidden ? 1 : 0, listingId]
+        );
+
+        if (result.affectedRows === 0) {
+            const [listings] = await db.query(
+                'SELECT id FROM listings WHERE id = ?',
+                [listingId]
+            );
+            if (listings.length === 0) {
+                return res.status(404).json({
+                    success: false,
+                    message: 'Listing not found.'
+                });
+            }
+        }
+
+        res.json({
+            success: true,
+            message: hidden ? 'Listing hidden from the marketplace.' : 'Listing visibility restored.',
+            listingId,
+            hidden
+        });
+    } catch (error) {
+        console.error('Admin listing visibility error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to update listing visibility.'
+        });
+    }
+});
+
+app.patch('/api/admin/orders/:id/status', authenticateToken, requireAdmin, async (req, res) => {
+    const orderId = Number(req.params.id);
+    const nextStatus = req.body && req.body.status;
+
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid order ID.'
+        });
+    }
+
+    if (!['accepted', 'cancelled', 'completed'].includes(nextStatus)) {
+        return res.status(400).json({
+            success: false,
+            message: 'Choose a valid order status.'
+        });
+    }
+
+    let connection;
+    let transactionStarted = false;
+    try {
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        transactionStarted = true;
+
+        const [orders] = await connection.query(
+            `SELECT id, listing_id, quantity, status
+             FROM orders
+             WHERE id = ?
+             FOR UPDATE`,
+            [orderId]
+        );
+
+        if (orders.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({
+                success: false,
+                message: 'Order not found.'
+            });
+        }
+
+        const order = orders[0];
+        const currentStatus = String(order.status || 'pending');
+        const canAcceptOrCancel =
+            currentStatus === 'pending' &&
+            ['accepted', 'cancelled'].includes(nextStatus);
+        const canComplete =
+            currentStatus === 'accepted' && nextStatus === 'completed';
+
+        if (!canAcceptOrCancel && !canComplete) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: `An order cannot be changed from ${currentStatus} to ${nextStatus}.`
+            });
+        }
+
+        if (nextStatus === 'cancelled') {
+            const [listings] = await connection.query(
+                'SELECT id FROM listings WHERE id = ? FOR UPDATE',
+                [order.listing_id]
+            );
+
+            if (listings.length === 0) {
+                await connection.rollback();
+                return res.status(409).json({
+                    success: false,
+                    message: 'The listing no longer exists, so its reserved quantity cannot be restored.'
+                });
+            }
+
+            await connection.query(
+                `UPDATE listings
+                 SET quantity = quantity + ?,
+                     status = IF(status = 'sold', 'available', status)
+                 WHERE id = ?`,
+                [order.quantity, order.listing_id]
+            );
+        }
+
+        const statusCondition = order.status == null
+            ? 'status IS NULL'
+            : 'status = ?';
+        const expectedStatus = order.status == null ? [] : [order.status];
+        const [result] = await connection.query(
+            `UPDATE orders
+             SET status = ?
+             WHERE id = ? AND ${statusCondition}`,
+            [nextStatus, orderId, ...expectedStatus]
+        );
+
+        if (result.affectedRows !== 1) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: 'The order changed before this update could be saved. Refresh and try again.'
+            });
+        }
+
+        await connection.commit();
+        transactionStarted = false;
+        return res.json({
+            success: true,
+            message: `Order ${nextStatus} successfully.`,
+            orderId,
+            status: nextStatus
+        });
+    } catch (error) {
+        if (connection && transactionStarted) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Admin order rollback error:', rollbackError);
+            }
+        }
+        console.error('Admin order status error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to update the order.'
+        });
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
  
@@ -593,6 +1102,13 @@ app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
             });
         }
 
+        if (user.status !== 'active') {
+            return res.status(403).json({
+                success: false,
+                message: 'This account is suspended. Please contact support.'
+            });
+        }
+
         const token = jwt.sign(
             { id: user.id },
             jwtSecret,
@@ -609,7 +1125,9 @@ app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
                 email: user.email,
                 phone: user.phone,
                 location: user.location,
-                profile_image: user.profile_image
+                profile_image: user.profile_image,
+                role: user.role,
+                status: user.status
             }
         });
 
@@ -625,8 +1143,7 @@ app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
 
 
 // AUTHENTICATION MIDDLEWARE
-function authenticateToken(req, res, next) {
-
+async function authenticateToken(req, res, next) {
     const authHeader = req.headers.authorization || '';
     const bearerMatch = /^Bearer\s+(\S+)$/i.exec(authHeader);
     if (!bearerMatch) {
@@ -635,17 +1152,68 @@ function authenticateToken(req, res, next) {
         });
     }
 
-    jwt.verify(bearerMatch[1], jwtSecret, { algorithms: ['HS256'] }, (error, user) => {
+    try {
+        const tokenUser = jwt.verify(
+            bearerMatch[1],
+            jwtSecret,
+            { algorithms: ['HS256'] }
+        );
 
-        if (error) {
+        await imageStorageSchemaReady;
+        const [users] = await db.query(
+            'SELECT id, role, status FROM users WHERE id = ?',
+            [tokenUser.id]
+        );
+
+        if (users.length === 0) {
+            return res.status(401).json({
+                success: false,
+                message: 'User account not found. Please sign in again.'
+            });
+        }
+
+        if (users[0].status !== 'active') {
             return res.status(403).json({
+                success: false,
+                message: 'This account is suspended. Please contact support.'
+            });
+        }
+
+        req.user = {
+            ...tokenUser,
+            role: users[0].role,
+            status: users[0].status
+        };
+        return next();
+    } catch (error) {
+        if (
+            error.name === 'JsonWebTokenError' ||
+            error.name === 'TokenExpiredError' ||
+            error.name === 'NotBeforeError'
+        ) {
+            return res.status(403).json({
+                success: false,
                 message: 'Invalid or expired session.'
             });
         }
 
-        req.user = user;
-        next();
-    });
+        console.error('Authentication lookup error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to verify your account.'
+        });
+    }
+}
+
+function requireAdmin(req, res, next) {
+    if (req.user.role !== 'admin') {
+        return res.status(403).json({
+            success: false,
+            message: 'Administrator access is required.'
+        });
+    }
+
+    return next();
 }
 
 app.get('/api/my-orders', authenticateToken, async (req, res) => {
@@ -1053,6 +1621,8 @@ app.get('/api/listings', authenticateToken, async (req, res) => {
             FROM listings
             JOIN users ON listings.user_id = users.id
             WHERE listings.status = 'available'
+                AND listings.is_hidden = 0
+                AND users.status = 'active'
             ORDER BY listings.created_at DESC
         `);
 
@@ -1080,7 +1650,8 @@ app.get('/api/my-listings', authenticateToken, async (req, res) => {
 
         const [listings] = await db.query(
             `SELECT id, title, description, chicken_type,
-                    quantity, price, location, image, video_url, status, created_at
+                    quantity, price, location, image, video_url, status,
+                    is_hidden, created_at
              FROM listings
              WHERE user_id = ?
              ORDER BY created_at DESC`,
@@ -1172,7 +1743,9 @@ app.get('/api/listings/:id', authenticateToken, async (req, res) => {
              FROM listings
              JOIN users ON listings.user_id = users.id
              WHERE listings.id = ?
-             AND listings.status = 'available'`,
+             AND listings.status = 'available'
+             AND listings.is_hidden = 0
+             AND users.status = 'active'`,
             [listingId]
         );
 
@@ -1227,9 +1800,12 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
 
         // Lock listing while processing the order
         const [listings] = await connection.query(
-            `SELECT id, user_id, price, quantity, status
+            `SELECT listings.id, listings.user_id, listings.price,
+                    listings.quantity, listings.status, listings.is_hidden,
+                    users.status AS seller_status
              FROM listings
-             WHERE id = ?
+             JOIN users ON users.id = listings.user_id
+             WHERE listings.id = ?
              FOR UPDATE`,
             [listingId]
         );
@@ -1257,6 +1833,8 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
 
         if (
             listing.status !== 'available' ||
+            Number(listing.is_hidden) === 1 ||
+            listing.seller_status !== 'active' ||
             Number(listing.quantity) < orderQuantity
         ) {
             await connection.rollback();
@@ -1338,7 +1916,8 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
         await imageStorageSchemaReady;
 
         const [users] = await db.query(
-            `SELECT id, full_name, email, phone, location, profile_image
+            `SELECT id, full_name, email, phone, location, profile_image,
+                    role, status
              FROM users WHERE id = ?`,
             [req.user.id]
         );

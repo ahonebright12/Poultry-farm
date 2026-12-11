@@ -187,8 +187,8 @@ async function loadMyListings() {
                             Quantity: ${escapeHTML(listing.quantity)}
                         </small>
 
-                        <span class="listing-status">
-                            ${escapeHTML(listing.status || 'available')}
+                        <span class="listing-status ${Number(listing.is_hidden) === 1 ? 'is-admin-hidden' : ''}">
+                            ${Number(listing.is_hidden) === 1 ? 'Hidden by admin' : escapeHTML(listing.status || 'available')}
                         </span>
 
                     </div>

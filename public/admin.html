@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage ChickConnect marketplace activity.">
+    <title>Admin Dashboard | ChickConnect</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dashboard-page admin-page">
+    <div class="dashboard-layout">
+        <div id="sidebarContainer"></div>
+
+        <main class="dashboard-main admin-main">
+            <div class="admin-content">
+                <header class="admin-heading">
+                    <div>
+                        <span class="marketplace-kicker">CHICKCONNECT ADMINISTRATION</span>
+                        <h1>Admin Dashboard</h1>
+                        <p>Monitor marketplace activity and manage accounts, listings, and orders.</p>
+                    </div>
+                    <a class="admin-back-link" href="dashboard.html">Back to dashboard</a>
+                </header>
+
+                <section class="admin-stat-grid" aria-label="Platform overview">
+                    <article class="admin-stat-card">
+                        <span class="admin-stat-label">User accounts</span>
+                        <strong id="adminUsersCount">—</strong>
+                        <small id="adminUsersDetail">Loading account totals…</small>
+                    </article>
+                    <article class="admin-stat-card">
+                        <span class="admin-stat-label">Active listings</span>
+                        <strong id="adminListingsCount">—</strong>
+                        <small id="adminListingsDetail">Loading listing totals…</small>
+                    </article>
+                    <article class="admin-stat-card">
+                        <span class="admin-stat-label">Orders</span>
+                        <strong id="adminOrdersCount">—</strong>
+                        <small id="adminOrdersDetail">Loading order totals…</small>
+                    </article>
+                    <article class="admin-stat-card">
+                        <span class="admin-stat-label">Completed revenue</span>
+                        <strong id="adminRevenue">—</strong>
+                        <small>From completed orders</small>
+                    </article>
+                </section>
+
+                <section class="admin-panel" aria-labelledby="adminUsersTitle">
+                    <div class="admin-panel-heading">
+                        <div>
+                            <h2 id="adminUsersTitle">User accounts</h2>
+                            <p>Search accounts and suspend or reactivate users.</p>
+                        </div>
+                        <label class="admin-search">
+                            <span class="sr-only">Search users</span>
+                            <input id="adminUsersSearch" type="search" placeholder="Search name or email">
+                        </label>
+                    </div>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Email</th>
+                                    <th scope="col">Role</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Joined</th>
+                                    <th scope="col">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminUsersTableBody">
+                                <tr><td colspan="6" class="admin-table-message">Loading accounts…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="admin-pagination">
+                        <span id="adminUsersPage">Page 1</span>
+                        <div>
+                            <button id="adminUsersPrev" type="button" class="admin-page-button" disabled>Previous</button>
+                            <button id="adminUsersNext" type="button" class="admin-page-button" disabled>Next</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-panel" aria-labelledby="adminListingsTitle">
+                    <div class="admin-panel-heading">
+                        <div>
+                            <h2 id="adminListingsTitle">Chicken listings</h2>
+                            <p>Hide listings from the marketplace or restore their visibility.</p>
+                        </div>
+                        <label class="admin-search">
+                            <span class="sr-only">Search listings</span>
+                            <input id="adminListingsSearch" type="search" placeholder="Search listing, seller, location">
+                        </label>
+                    </div>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Listing</th>
+                                    <th scope="col">Seller</th>
+                                    <th scope="col">Price</th>
+                                    <th scope="col">Stock status</th>
+                                    <th scope="col">Visibility</th>
+                                    <th scope="col">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminListingsTableBody">
+                                <tr><td colspan="6" class="admin-table-message">Loading listings…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="admin-pagination">
+                        <span id="adminListingsPage">Page 1</span>
+                        <div>
+                            <button id="adminListingsPrev" type="button" class="admin-page-button" disabled>Previous</button>
+                            <button id="adminListingsNext" type="button" class="admin-page-button" disabled>Next</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-panel" aria-labelledby="adminOrdersTitle">
+                    <div class="admin-panel-heading">
+                        <div>
+                            <h2 id="adminOrdersTitle">Orders</h2>
+                            <p>Review orders and apply the existing order status transitions.</p>
+                        </div>
+                        <label class="admin-search">
+                            <span class="sr-only">Search orders</span>
+                            <input id="adminOrdersSearch" type="search" placeholder="Search order, listing, buyer or seller">
+                        </label>
+                    </div>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Order</th>
+                                    <th scope="col">Listing</th>
+                                    <th scope="col">Buyer</th>
+                                    <th scope="col">Seller</th>
+                                    <th scope="col">Total</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminOrdersTableBody">
+                                <tr><td colspan="7" class="admin-table-message">Loading orders…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="admin-pagination">
+                        <span id="adminOrdersPage">Page 1</span>
+                        <div>
+                            <button id="adminOrdersPrev" type="button" class="admin-page-button" disabled>Previous</button>
+                            <button id="adminOrdersNext" type="button" class="admin-page-button" disabled>Next</button>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="dashboard-footer">
+                    ChickConnect administration tools are restricted to administrator accounts.
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/toast.js"></script>
+    <script src="js/profile.js"></script>
+    <script src="js/sidebar.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

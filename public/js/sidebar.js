@@ -17,44 +17,26 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         sidebarContainer.innerHTML = await response.text();
 
-        const sidebar = sidebarContainer.querySelector('.dashboard-sidebar');
-        const menuToggle = sidebar.querySelector('.sidebar-toggle');
-
-        function setMenuOpen(isOpen) {
-            sidebar.classList.toggle('is-open', isOpen);
-            menuToggle.setAttribute('aria-expanded', String(isOpen));
-            menuToggle.setAttribute(
-                'aria-label',
-                isOpen ? 'Close navigation' : 'Open navigation'
+        const savedUser = JSON.parse(
+            localStorage.getItem('chickconnect_user') || 'null'
+        );
+        const sidebarMenu = sidebarContainer.querySelector('.sidebar-menu');
+        if (savedUser && savedUser.role === 'admin' && sidebarMenu) {
+            const adminLink = document.createElement('a');
+            adminLink.href = 'admin.html';
+            adminLink.className = 'sidebar-link';
+            adminLink.dataset.page = 'admin.html';
+            adminLink.innerHTML =
+                '<span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-shield-check"></use></svg></span> Admin Dashboard';
+            const dashboardLink = sidebarMenu.querySelector(
+                '[data-page="dashboard.html"]'
             );
+            if (dashboardLink) {
+                dashboardLink.insertAdjacentElement('afterend', adminLink);
+            } else {
+                sidebarMenu.prepend(adminLink);
+            }
         }
-
-        menuToggle.addEventListener('click', function () {
-            setMenuOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
-        });
-
-        sidebar.querySelectorAll('.sidebar-link').forEach(link => {
-            link.addEventListener('click', () => setMenuOpen(false));
-        });
-
-        document.addEventListener('click', event => {
-            if (!sidebar.contains(event.target)) {
-                setMenuOpen(false);
-            }
-        });
-
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && sidebar.classList.contains('is-open')) {
-                setMenuOpen(false);
-                menuToggle.focus();
-            }
-        });
-
-        window.addEventListener('resize', () => {
-            if (window.innerWidth > 768) {
-                setMenuOpen(false);
-            }
-        });
 
         // Highlight the current page
         const currentPage = window.location.pathname.split('/').pop();
@@ -66,10 +48,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         });
 
         // Display saved user name
-        const savedUser = JSON.parse(
-            localStorage.getItem('chickconnect_user') || 'null'
-        );
-
         const userName = document.getElementById('sidebarUserName');
 
         if (savedUser && userName) {

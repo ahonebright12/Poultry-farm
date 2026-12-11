@@ -61,6 +61,30 @@ Vercel preview domains are different origins. To use a preview, set
 `FRONTEND_URL` on Render to that preview's origin, then restore the production
 origin afterward.
 
+## Admin dashboard
+
+The admin dashboard is available at `/admin.html`. On startup, the API adds
+`role` and `status` columns to `users` and an `is_hidden` column to `listings`
+when they are missing. New accounts default to the regular user role and an
+active status; public registration cannot create administrators.
+
+To grant admin access, use your database management tool to promote an existing
+trusted account in the same database used by the deployed API:
+
+```sql
+UPDATE users
+SET role = 'admin', status = 'active'
+WHERE email = 'the-existing-account-email';
+```
+
+Confirm that exactly one account was updated, then sign out and back in to load
+the admin navigation link. Admins can search users, listings, and orders;
+suspend or reactivate regular accounts; hide or restore listings; and apply the
+existing order transitions (pending to accepted/cancelled, accepted to
+completed). Suspended accounts cannot sign in or make authenticated requests.
+Admin roles are changed only in the database, and admin accounts cannot be
+suspended through the dashboard.
+
 ## Image behavior
 
 Uploads are authenticated and validated by the API, kept in memory, and streamed

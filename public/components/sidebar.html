@@ -3,67 +3,54 @@
 
     <!-- CHICKLY BRAND -->
     <a class="brand" href="dashboard.html" aria-label="CHICKLY home">
-        <span class="brand-mark">C</span>
-        <span>Chic<span>kly</span></span>
+        <img class="brand-logo" src="/images/chickly-logo.png" alt="">
     </a>
 
-    <button
-        class="sidebar-toggle"
-        type="button"
-        aria-label="Open navigation"
-        aria-expanded="false"
-        aria-controls="sidebarMenu"
-    >
-        <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-menu"></use></svg>
-    </button>
+    <!-- NAVIGATION -->
+    <nav class="sidebar-menu">
 
-    <div class="sidebar-mobile-panel" id="sidebarMenu">
-        <!-- NAVIGATION -->
-        <nav class="sidebar-menu">
+        <a href="dashboard.html" class="sidebar-link" data-page="dashboard.html">
+            <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-home"></use></svg></span> Dashboard
+        </a>
 
-            <a href="dashboard.html" class="sidebar-link" data-page="dashboard.html">
-                <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-home"></use></svg></span> Dashboard
-            </a>
+        <a href="marketplace.html" class="sidebar-link" data-page="marketplace.html">
+            <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-shopping-cart"></use></svg></span> Browse Marketplace
+        </a>
 
-            <a href="marketplace.html" class="sidebar-link" data-page="marketplace.html">
-                <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-shopping-cart"></use></svg></span> Browse Marketplace
-            </a>
+        <a href="my-orders.html" class="sidebar-link" data-page="my-orders.html">
+            <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-clipboard"></use></svg></span> My Orders
+        </a>
 
-            <a href="my-orders.html" class="sidebar-link" data-page="my-orders.html">
-                <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-clipboard"></use></svg></span> My Orders
-            </a>
+        <a href="sell.html" class="sidebar-link" data-page="sell.html">
+            <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-list"></use></svg></span> Sell Chicken
+        </a>
 
-            <a href="sell.html" class="sidebar-link" data-page="sell.html">
-                <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-list"></use></svg></span> Sell Chicken
-            </a>
+        <a href="details.html" class="sidebar-link" data-page="details.html">
+            <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-package"></use></svg></span> Chicken Details
+        </a>
 
-            <a href="details.html" class="sidebar-link" data-page="details.html">
-                <span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-package"></use></svg></span> Chicken Details
-            </a>
+    </nav>
 
-        </nav>
-
-        <!-- USER PROFILE -->
-        <div class="sidebar-profile">
-            <div class="profile-avatar-wrap">
-                <div class="profile-avatar" data-profile-avatar>C</div>
-                <button class="profile-photo-trigger" type="button" aria-label="Change profile photo">
-                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-camera"></use></svg>
-                </button>
-                <input class="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile photo">
-            </div>
-
-            <div class="sidebar-profile-info">
-                <strong id="sidebarUserName">My Account</strong>
-                <small>CHICKLY Member</small>
-                <button class="profile-photo-change" type="button">Change photo</button>
-            </div>
+    <!-- USER PROFILE -->
+    <div class="sidebar-profile">
+        <div class="profile-avatar-wrap">
+            <div class="profile-avatar" data-profile-avatar>C</div>
+            <button class="profile-photo-trigger" type="button" aria-label="Change profile photo">
+                <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-camera"></use></svg>
+            </button>
+            <input class="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile photo">
         </div>
 
-        <!-- LOGOUT -->
-        <button class="sidebar-logout" id="logoutBtn" type="button">
-            <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-log-out"></use></svg> Logout
-        </button>
+        <div class="sidebar-profile-info">
+            <strong id="sidebarUserName">My Account</strong>
+            <small>CHICKLY Member</small>
+            <button class="profile-photo-change" type="button">Change photo</button>
+        </div>
     </div>
+
+    <!-- LOGOUT -->
+    <button class="sidebar-logout" id="logoutBtn" type="button">
+        <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-log-out"></use></svg> Logout
+    </button>
 
 </aside>
