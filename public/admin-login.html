@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Administrator sign in for ChickConnect.">
+    <title>Admin Sign In | ChickConnect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-login-page">
+    <main class="admin-login-layout">
+        <a class="admin-login-brand" href="index.html" aria-label="Chickly home">
+            <img src="/images/chickly-logo.png" alt="">
+        </a>
+
+        <section class="admin-login-card" aria-labelledby="adminLoginTitle">
+            <span class="admin-login-icon" aria-hidden="true">
+                <svg class="app-icon"><use href="/icons.svg#icon-shield-check"></use></svg>
+            </span>
+            <p class="admin-eyebrow">CHICKCONNECT ADMINISTRATION</p>
+            <h1 id="adminLoginTitle">Administrator sign in</h1>
+            <p class="admin-login-description">Use an existing account that has administrator access.</p>
+
+            <form id="adminLoginForm">
+                <div class="admin-login-field">
+                    <label for="adminEmail">Email address</label>
+                    <input id="adminEmail" name="email" type="email" autocomplete="username" required>
+                </div>
+                <div class="admin-login-field">
+                    <label for="adminPassword">Password</label>
+                    <input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+                </div>
+                <p id="adminLoginMessage" class="admin-login-message" role="status" aria-live="polite"></p>
+                <button id="adminLoginButton" class="admin-login-submit" type="submit">Sign in to admin</button>
+            </form>
+
+            <a class="admin-customer-login" href="login.html">Return to customer login</a>
+        </section>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/toast.js"></script>
+    <script src="js/admin-login.js"></script>
+</body>
+</html>

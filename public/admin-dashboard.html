@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage ChickConnect marketplace activity.">
+    <title>Admin Dashboard | ChickConnect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-console">
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <a class="admin-brand" href="admin-dashboard.html" aria-label="Chickly admin home">
+                <img src="/images/chickly-logo.png" alt="">
+            </a>
+            <span class="admin-sidebar-label">Administration</span>
+            <nav class="admin-navigation" aria-label="Admin navigation">
+                <a class="is-active" href="#overview" data-admin-nav="overview">
+                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-home"></use></svg>
+                    Overview
+                </a>
+                <a href="#users" data-admin-nav="users">
+                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-message"></use></svg>
+                    Users
+                </a>
+                <a href="#listings" data-admin-nav="listings">
+                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-list"></use></svg>
+                    Listings
+                </a>
+                <a href="#orders" data-admin-nav="orders">
+                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-clipboard"></use></svg>
+                    Orders
+                </a>
+            </nav>
+            <div class="admin-sidebar-footer">
+                <span id="adminSidebarName">Administrator</span>
+                <a href="dashboard.html">Customer dashboard</a>
+            </div>
+        </aside>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div>
+                    <p class="admin-eyebrow">CHICKCONNECT ADMINISTRATION</p>
+                    <h1 id="adminPageTitle">Overview</h1>
+                    <p id="adminPageDescription" class="admin-topbar-description">Monitor marketplace activity and manage the platform.</p>
+                </div>
+                <div class="admin-topbar-user">
+                    <span class="admin-user-avatar" aria-hidden="true">A</span>
+                    <span id="adminTopbarName">Administrator</span>
+                    <button id="adminLogoutButton" class="admin-header-logout" type="button">Sign out</button>
+                </div>
+            </header>
+
+            <section id="overview" class="admin-section" aria-labelledby="adminOverviewTitle">
+                <div class="admin-section-heading">
+                    <div>
+                        <h2 id="adminOverviewTitle">Platform overview</h2>
+                        <p>Current totals across users, listings, and orders.</p>
+                    </div>
+                </div>
+                <div class="admin-stat-grid">
+                    <article class="admin-stat-card">
+                        <span class="admin-stat-label">User accounts</span>
+                        <strong id="adminUsersCount">—</strong>
+                        <small id="adminUsersDetail">Loading account totals…</small>
+                    </article>
+                    <article class="admin-stat-card">
+                        <span class="admin-stat-label">Active listings</span>
+                        <strong id="adminListingsCount">—</strong>
+                        <small id="adminListingsDetail">Loading listing totals…</small>
+                    </article>
+                    <article class="admin-stat-card">
+                        <span class="admin-stat-label">Orders</span>
+                        <strong id="adminOrdersCount">—</strong>
+                        <small id="adminOrdersDetail">Loading order totals…</small>
+                    </article>
+                    <article class="admin-stat-card">
+                        <span class="admin-stat-label">Completed revenue</span>
+                        <strong id="adminRevenue">—</strong>
+                        <small>From completed orders</small>
+                    </article>
+                </div>
+            </section>
+
+            <section id="users" class="admin-section admin-panel" aria-labelledby="adminUsersTitle" hidden>
+                <div class="admin-panel-heading">
+                    <div>
+                        <h2 id="adminUsersTitle">User accounts</h2>
+                        <p>Search accounts and suspend or reactivate users.</p>
+                    </div>
+                    <label class="admin-search">
+                        <span class="admin-sr-only">Search users</span>
+                        <input id="adminUsersSearch" type="search" placeholder="Search name or email">
+                    </label>
+                </div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr>
+                            <th scope="col">Name</th><th scope="col">Email</th>
+                            <th scope="col">Role</th><th scope="col">Status</th>
+                            <th scope="col">Joined</th><th scope="col">Action</th>
+                        </tr></thead>
+                        <tbody id="adminUsersTableBody">
+                            <tr><td colspan="6" class="admin-table-message">Loading accounts…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="admin-pagination">
+                    <span id="adminUsersPage">Page 1</span>
+                    <div>
+                        <button id="adminUsersPrev" type="button" class="admin-page-button" disabled>Previous</button>
+                        <button id="adminUsersNext" type="button" class="admin-page-button" disabled>Next</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="listings" class="admin-section admin-panel" aria-labelledby="adminListingsTitle" hidden>
+                <div class="admin-panel-heading">
+                    <div>
+                        <h2 id="adminListingsTitle">Chicken listings</h2>
+                        <p>Hide listings from the marketplace or restore their visibility.</p>
+                    </div>
+                    <label class="admin-search">
+                        <span class="admin-sr-only">Search listings</span>
+                        <input id="adminListingsSearch" type="search" placeholder="Search listing, seller, location">
+                    </label>
+                </div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr>
+                            <th scope="col">Listing</th><th scope="col">Seller</th>
+                            <th scope="col">Price</th><th scope="col">Stock status</th>
+                            <th scope="col">Visibility</th><th scope="col">Action</th>
+                        </tr></thead>
+                        <tbody id="adminListingsTableBody">
+                            <tr><td colspan="6" class="admin-table-message">Loading listings…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="admin-pagination">
+                    <span id="adminListingsPage">Page 1</span>
+                    <div>
+                        <button id="adminListingsPrev" type="button" class="admin-page-button" disabled>Previous</button>
+                        <button id="adminListingsNext" type="button" class="admin-page-button" disabled>Next</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="orders" class="admin-section admin-panel" aria-labelledby="adminOrdersTitle" hidden>
+                <div class="admin-panel-heading">
+                    <div>
+                        <h2 id="adminOrdersTitle">Orders</h2>
+                        <p>Apply the existing order status transitions.</p>
+                    </div>
+                    <label class="admin-search">
+                        <span class="admin-sr-only">Search orders</span>
+                        <input id="adminOrdersSearch" type="search" placeholder="Search order, listing, buyer or seller">
+                    </label>
+                </div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr>
+                            <th scope="col">Order</th><th scope="col">Listing</th>
+                            <th scope="col">Buyer</th><th scope="col">Seller</th>
+                            <th scope="col">Total</th><th scope="col">Status</th>
+                            <th scope="col">Action</th>
+                        </tr></thead>
+                        <tbody id="adminOrdersTableBody">
+                            <tr><td colspan="7" class="admin-table-message">Loading orders…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="admin-pagination">
+                    <span id="adminOrdersPage">Page 1</span>
+                    <div>
+                        <button id="adminOrdersPrev" type="button" class="admin-page-button" disabled>Previous</button>
+                        <button id="adminOrdersNext" type="button" class="admin-page-button" disabled>Next</button>
+                    </div>
+                </div>
+            </section>
+            <footer class="admin-footer">ChickConnect administrator tools</footer>
+        </main>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/toast.js"></script>
+    <script src="js/admin-dashboard.js"></script>
+    <script src="js/admin-users.js"></script>
+    <script src="js/admin-listings.js"></script>
+    <script src="js/admin-orders.js"></script>
+</body>
+</html>

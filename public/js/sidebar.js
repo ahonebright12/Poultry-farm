@@ -23,11 +23,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         const sidebarMenu = sidebarContainer.querySelector('.sidebar-menu');
         if (savedUser && savedUser.role === 'admin' && sidebarMenu) {
             const adminLink = document.createElement('a');
-            adminLink.href = 'admin.html';
+            adminLink.href = 'admin-login.html';
             adminLink.className = 'sidebar-link';
-            adminLink.dataset.page = 'admin.html';
+            adminLink.dataset.page = 'admin-login.html';
             adminLink.innerHTML =
-                '<span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-shield-check"></use></svg></span> Admin Dashboard';
+                '<span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-shield-check"></use></svg></span> Admin sign in';
             const dashboardLink = sidebarMenu.querySelector(
                 '[data-page="dashboard.html"]'
             );

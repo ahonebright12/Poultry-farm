@@ -63,7 +63,10 @@ origin afterward.
 
 ## Admin dashboard
 
-The admin dashboard is available at `/admin.html`. On startup, the API adds
+Administrators sign in at `/admin-login.html`; the management dashboard is at
+`/admin-dashboard.html`. The legacy `/admin.html` address redirects to the
+dashboard. Admin credentials are stored separately from the customer session.
+On startup, the API adds
 `role` and `status` columns to `users` and an `is_hidden` column to `listings`
 when they are missing. New accounts default to the regular user role and an
 active status; public registration cannot create administrators.
@@ -77,8 +80,8 @@ SET role = 'admin', status = 'active'
 WHERE email = 'the-existing-account-email';
 ```
 
-Confirm that exactly one account was updated, then sign out and back in to load
-the admin navigation link. Admins can search users, listings, and orders;
+Confirm that exactly one account was updated, then use the administrator sign-in
+page. Admins can search users, listings, and orders;
 suspend or reactivate regular accounts; hide or restore listings; and apply the
 existing order transitions (pending to accepted/cancelled, accepted to
 completed). Suspended accounts cannot sign in or make authenticated requests.
