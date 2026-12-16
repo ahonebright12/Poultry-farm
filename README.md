@@ -11,7 +11,8 @@ HTTPS URLs in MySQL.
    from the Cloudinary dashboard.
 2. Copy `server\.env.example` to `server\.env` and set the values for your
    MySQL database, Cloudinary account, and a random `JWT_SECRET` of at least 32
-   bytes. Keep `server\.env` private; it is ignored by Git.
+   bytes. Set `NODE_ENV=development` locally to skip the login-attempt cooldown
+   while testing. Keep `server\.env` private; it is ignored by Git.
 3. From the repository root, run:
 
    ```powershell
@@ -34,6 +35,7 @@ accept one image up to 5 MB.
    settings. Set `FRONTEND_URL` to the canonical HTTPS origin of your Vercel
    site (for example, `https://your-project.vercel.app`). Render supplies
    `PORT`; do not set it yourself.
+   Set `NODE_ENV=production` so the login-attempt rate limit remains enabled.
 4. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
    `CLOUDINARY_API_SECRET` using the values from your Cloudinary dashboard.
    Never put the API secret in frontend code or commit it to GitHub.
@@ -64,9 +66,12 @@ origin afterward.
 ## Admin dashboard
 
 Administrators sign in at `/admin-login.html`; the management dashboard is at
-`/admin-dashboard.html`. The legacy `/admin.html` address redirects to the
-dashboard. Admin credentials are stored separately from the customer session.
-On startup, the API adds
+`/admin-dashboard.html`. The admin console uses separate pages for the overview,
+users (`/admin-users.html`), listings (`/admin-listings.html`), and orders
+(`/admin-orders.html`). The legacy `/admin.html` address redirects to the
+overview. Admin credentials are stored separately from the customer session,
+and the regular account sidebar does not show an admin sign-in link. On startup,
+the API adds
 `role` and `status` columns to `users` and an `is_hidden` column to `listings`
 when they are missing. New accounts default to the regular user role and an
 active status; public registration cannot create administrators.

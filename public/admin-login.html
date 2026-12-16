@@ -8,39 +8,70 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/admin.css">
 </head>
-<body class="admin-login-page">
-    <main class="admin-login-layout">
-        <a class="admin-login-brand" href="index.html" aria-label="Chickly home">
-            <img src="/images/chickly-logo.png" alt="">
+<body class="auth-page admin-login-page">
+    <header class="auth-navbar">
+        <a class="brand" href="index.html" aria-label="ChickConnect home">
+            <img class="brand-logo" src="/images/chickly-logo.png" alt="">
         </a>
 
-        <section class="admin-login-card" aria-labelledby="adminLoginTitle">
-            <span class="admin-login-icon" aria-hidden="true">
-                <svg class="app-icon"><use href="/icons.svg#icon-shield-check"></use></svg>
-            </span>
-            <p class="admin-eyebrow">CHICKCONNECT ADMINISTRATION</p>
-            <h1 id="adminLoginTitle">Administrator sign in</h1>
-            <p class="admin-login-description">Use an existing account that has administrator access.</p>
+        <a href="index.html" class="back-home">Home</a>
+        <a href="index.html#shop" class="nav-link">Shop</a>
+        <a href="index.html#farmers" class="nav-link">For Farmers</a>
+        <a href="index.html#buyers" class="nav-link">For Buyers</a>
+        <a href="index.html#about" class="nav-link">About Us</a>
+    </header>
 
+    <main class="auth-section">
+        <section class="auth-card" aria-labelledby="adminLoginTitle">
+            <div class="auth-heading">
+                <h1 id="adminLoginTitle">Admin Sign In</h1>
+                <p>Use an existing account with administrator access.</p>
+            </div>
             <form id="adminLoginForm">
-                <div class="admin-login-field">
-                    <label for="adminEmail">Email address</label>
-                    <input id="adminEmail" name="email" type="email" autocomplete="username" required>
+                <div class="form-group">
+                    <label for="adminEmail">Email Address</label>
+                    <input
+                        id="adminEmail"
+                        name="email"
+                        type="email"
+                        placeholder="Enter your email"
+                        autocomplete="username"
+                        required
+                    >
                 </div>
-                <div class="admin-login-field">
+                <div class="form-group">
                     <label for="adminPassword">Password</label>
-                    <input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+                    <div class="password-wrapper">
+                        <input
+                            id="adminPassword"
+                            name="password"
+                            type="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            data-target="adminPassword"
+                            aria-label="Show password"
+                        ><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-eye"></use></svg></button>
+                    </div>
                 </div>
-                <p id="adminLoginMessage" class="admin-login-message" role="status" aria-live="polite"></p>
-                <button id="adminLoginButton" class="admin-login-submit" type="submit">Sign in to admin</button>
+                <button id="adminLoginButton" class="auth-button" type="submit">
+                    Sign in to admin
+                </button>
+                <p id="adminLoginMessage" class="auth-message admin-login-message" role="status" aria-live="polite"></p>
             </form>
-
-            <a class="admin-customer-login" href="login.html">Return to customer login</a>
+            <div class="auth-footer">
+                <a href="login.html">Return to customer login</a>
+            </div>
         </section>
     </main>
 
     <script src="js/config.js"></script>
     <script src="js/toast.js"></script>
+    <script src="js/auth.js"></script>
     <script src="js/admin-login.js"></script>
 </body>
 </html>

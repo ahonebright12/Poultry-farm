@@ -89,6 +89,10 @@
     }
 
     async function refreshOverview() {
+        if (!document.getElementById('adminUsersCount')) {
+            return;
+        }
+
         try {
             const { overview } = await request('/api/admin/overview');
             document.getElementById('adminUsersCount').textContent =
@@ -113,35 +117,10 @@
         }
     }
 
-    function showSection(sectionId, addHistoryEntry = false) {
-        const sections = Array.from(document.querySelectorAll('.admin-section'));
-        const activeSection = sections.some(section => section.id === sectionId)
-            ? sectionId
-            : 'overview';
-        const pages = {
-            overview: {
-                title: 'Overview',
-                description: 'Monitor marketplace activity and manage the platform.'
-            },
-            users: {
-                title: 'Users',
-                description: 'Review user accounts and manage account status.'
-            },
-            listings: {
-                title: 'Listings',
-                description: 'Review listings and manage marketplace visibility.'
-            },
-            orders: {
-                title: 'Orders',
-                description: 'Review orders and manage their status.'
-            }
-        };
-
-        sections.forEach(section => {
-            section.hidden = section.id !== activeSection;
-        });
+    function setCurrentNavigation() {
+        const currentPage = document.body.dataset.adminPage || 'overview';
         document.querySelectorAll('[data-admin-nav]').forEach(link => {
-            const isCurrent = link.dataset.adminNav === activeSection;
+            const isCurrent = link.dataset.adminNav === currentPage;
             link.classList.toggle('is-active', isCurrent);
             if (isCurrent) {
                 link.setAttribute('aria-current', 'page');
@@ -149,14 +128,6 @@
                 link.removeAttribute('aria-current');
             }
         });
-        document.getElementById('adminPageTitle').textContent =
-            pages[activeSection].title;
-        document.getElementById('adminPageDescription').textContent =
-            pages[activeSection].description;
-
-        if (addHistoryEntry && window.location.hash !== `#${activeSection}`) {
-            window.history.pushState(null, '', `#${activeSection}`);
-        }
     }
 
     function showAdminName(user) {
@@ -203,26 +174,19 @@
             localStorage.removeItem('chickconnect_admin_user');
             window.location.replace('admin-login.html');
         });
-        document.querySelectorAll('[data-admin-nav]').forEach(link => {
-            link.addEventListener('click', event => {
-                event.preventDefault();
-                showSection(link.dataset.adminNav, true);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            });
-        });
-        const restoreSectionFromHistory = () => {
-            showSection(window.location.hash.slice(1) || 'overview');
-        };
-        window.addEventListener('hashchange', restoreSectionFromHistory);
-        window.addEventListener('popstate', restoreSectionFromHistory);
-        showSection(window.location.hash.slice(1) || 'overview');
+        setCurrentNavigation();
 
-        await Promise.all([
-            refreshOverview(),
-            window.AdminUsers.load(),
-            window.AdminListings.load(),
-            window.AdminOrders.load()
-        ]);
+        const pageLoaders = {
+            users: window.AdminUsers && window.AdminUsers.load,
+            listings: window.AdminListings && window.AdminListings.load,
+            orders: window.AdminOrders && window.AdminOrders.load
+        };
+        const currentPage = document.body.dataset.adminPage || 'overview';
+        if (currentPage === 'overview') {
+            await refreshOverview();
+        } else if (pageLoaders[currentPage]) {
+            await pageLoaders[currentPage]();
+        }
     }
 
     window.AdminDashboard = {

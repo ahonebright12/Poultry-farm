@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Moderate ChickConnect chicken listings.">
+    <title>Admin Listings | ChickConnect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-console" data-admin-page="listings">
+    <div class="admin-layout">
+        <aside class="admin-sidebar">
+            <a class="admin-brand" href="admin-dashboard.html" aria-label="Chickly admin home">
+                <img src="/images/chickly-logo.png" alt="">
+            </a>
+            <span class="admin-sidebar-label">Administration</span>
+            <nav class="admin-navigation" aria-label="Admin navigation">
+                <a href="admin-dashboard.html" data-admin-nav="overview">
+                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-home"></use></svg>
+                    Overview
+                </a>
+                <a href="admin-users.html" data-admin-nav="users">
+                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-message"></use></svg>
+                    Users
+                </a>
+                <a href="admin-listings.html" data-admin-nav="listings">
+                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-list"></use></svg>
+                    Listings
+                </a>
+                <a href="admin-orders.html" data-admin-nav="orders">
+                    <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-clipboard"></use></svg>
+                    Orders
+                </a>
+            </nav>
+            <div class="admin-sidebar-footer">
+                <span id="adminSidebarName">Administrator</span>
+                <a href="dashboard.html">Customer dashboard</a>
+            </div>
+        </aside>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div>
+                    <p class="admin-eyebrow">CHICKCONNECT ADMINISTRATION</p>
+                    <h1>Chicken listings</h1>
+                    <p class="admin-topbar-description">Review marketplace listings and manage their visibility.</p>
+                </div>
+                <div class="admin-topbar-user">
+                    <span class="admin-user-avatar" aria-hidden="true">A</span>
+                    <span id="adminTopbarName">Administrator</span>
+                    <button id="adminLogoutButton" class="admin-header-logout" type="button">Sign out</button>
+                </div>
+            </header>
+
+            <section class="admin-section admin-panel" aria-labelledby="adminListingsTitle">
+                <div class="admin-panel-heading">
+                    <div>
+                        <h2 id="adminListingsTitle">Listings</h2>
+                        <p>Hiding a listing removes it from buyers’ marketplace results.</p>
+                    </div>
+                    <label class="admin-search">
+                        <span class="admin-sr-only">Search listings</span>
+                        <input id="adminListingsSearch" type="search" placeholder="Search listing, seller, location">
+                    </label>
+                </div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr>
+                            <th scope="col">Listing</th><th scope="col">Seller</th>
+                            <th scope="col">Price</th><th scope="col">Stock status</th>
+                            <th scope="col">Visibility</th><th scope="col">Action</th>
+                        </tr></thead>
+                        <tbody id="adminListingsTableBody">
+                            <tr><td colspan="6" class="admin-table-message">Loading listings…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="admin-pagination">
+                    <span id="adminListingsPage">Page 1</span>
+                    <div>
+                        <button id="adminListingsPrev" type="button" class="admin-page-button" disabled>Previous</button>
+                        <button id="adminListingsNext" type="button" class="admin-page-button" disabled>Next</button>
+                    </div>
+                </div>
+            </section>
+            <footer class="admin-footer">ChickConnect administrator tools</footer>
+        </main>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/toast.js"></script>
+    <script src="js/admin-dashboard.js"></script>
+    <script src="js/admin-listings.js"></script>
+</body>
+</html>

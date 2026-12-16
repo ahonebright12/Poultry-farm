@@ -20,24 +20,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         const savedUser = JSON.parse(
             localStorage.getItem('chickconnect_user') || 'null'
         );
-        const sidebarMenu = sidebarContainer.querySelector('.sidebar-menu');
-        if (savedUser && savedUser.role === 'admin' && sidebarMenu) {
-            const adminLink = document.createElement('a');
-            adminLink.href = 'admin-login.html';
-            adminLink.className = 'sidebar-link';
-            adminLink.dataset.page = 'admin-login.html';
-            adminLink.innerHTML =
-                '<span class="sidebar-nav-icon"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-shield-check"></use></svg></span> Admin sign in';
-            const dashboardLink = sidebarMenu.querySelector(
-                '[data-page="dashboard.html"]'
-            );
-            if (dashboardLink) {
-                dashboardLink.insertAdjacentElement('afterend', adminLink);
-            } else {
-                sidebarMenu.prepend(adminLink);
-            }
-        }
-
         // Highlight the current page
         const currentPage = window.location.pathname.split('/').pop();
 
