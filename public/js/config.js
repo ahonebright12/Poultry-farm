@@ -1,17 +1,3 @@
-[
-    ['chickconnect_token', 'chickly_token'],
-    ['chickconnect_user', 'chickly_user'],
-    ['chickconnect_admin_token', 'chickly_admin_token'],
-    ['chickconnect_admin_user', 'chickly_admin_user']
-].forEach(([legacyKey, currentKey]) => {
-    const currentValue = localStorage.getItem(currentKey);
-    const legacyValue = localStorage.getItem(legacyKey);
-
-    if (currentValue === null && legacyValue !== null) {
-        localStorage.setItem(currentKey, legacyValue);
-    }
-});
-
 const API_URL = ['localhost', '127.0.0.1'].includes(window.location.hostname)
     ? ''
     : 'https://poultry-farm-ymvi.onrender.com';

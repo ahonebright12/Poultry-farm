@@ -3,7 +3,7 @@
 // Marketplace search, filters and sorting
 // =====================================
 
-const token = localStorage.getItem('chickly_token');
+const token = localStorage.getItem('chickconnect_token');
 
 if (!token) {
     window.location.replace('login.html');
@@ -84,104 +84,47 @@ function fillSelect(selectElement, defaultLabel, values) {
     }
 }
 
-
 function applyMarketplaceFilters() {
     const searchTerm = searchInput.value.trim().toLowerCase();
     const selectedType = chickenTypeFilter.value.toLowerCase();
     const selectedLocation = locationFilter.value.toLowerCase();
-
-    const minPrice = minPriceInput.value === ''
-        ? null
-        : Number(minPriceInput.value);
-
-    const maxPrice = maxPriceInput.value === ''
-        ? null
-        : Number(maxPriceInput.value);
-
-    // Validate price range
-    if (
-        (minPrice !== null && (!Number.isFinite(minPrice) || minPrice < 0)) ||
-        (maxPrice !== null && (!Number.isFinite(maxPrice) || maxPrice < 0)) ||
-        (minPrice !== null && maxPrice !== null && minPrice > maxPrice)
-    ) {
-        resultsCount.textContent = 'Please enter a valid price range.';
-        listingsContainer.innerHTML =
-            '<p>Your minimum price cannot be greater than your maximum price.</p>';
-        return;
-    }
+    const minPrice = minPriceInput.value === '' ? null : Number(minPriceInput.value);
+    const maxPrice = maxPriceInput.value === '' ? null : Number(maxPriceInput.value);
 
     let filteredListings = allListings.filter(listing => {
-
         const searchableText = [
             listing.title,
-            listing.description,
             listing.chicken_type,
             listing.location,
             listing.seller_name
         ].join(' ').toLowerCase();
 
-        const price = Number(listing.price);
+        const price = Number(listing.price) || 0;
+        const typeMatches = !selectedType || String(listing.chicken_type || '').toLowerCase() === selectedType;
+        const locationMatches = !selectedLocation || String(listing.location || '').toLowerCase() === selectedLocation;
+        const minMatches = minPrice === null || price >= minPrice;
+        const maxMatches = maxPrice === null || price <= maxPrice;
 
-        const typeMatches =
-            !selectedType ||
-            String(listing.chicken_type || '').toLowerCase() === selectedType;
-
-        const locationMatches =
-            !selectedLocation ||
-            String(listing.location || '').toLowerCase() === selectedLocation;
-
-        const minMatches =
-            minPrice === null ||
-            (Number.isFinite(price) && price >= minPrice);
-
-        const maxMatches =
-            maxPrice === null ||
-            (Number.isFinite(price) && price <= maxPrice);
-
-        return (
-            searchableText.includes(searchTerm) &&
-            typeMatches &&
-            locationMatches &&
-            minMatches &&
-            maxMatches
-        );
+        return searchableText.includes(searchTerm) && typeMatches && locationMatches && minMatches && maxMatches;
     });
 
-    // Sorting
     switch (sortFilter.value) {
-
         case 'price-low':
-            filteredListings.sort(
-                (a, b) => Number(a.price || 0) - Number(b.price || 0)
-            );
+            filteredListings.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
             break;
-
         case 'price-high':
-            filteredListings.sort(
-                (a, b) => Number(b.price || 0) - Number(a.price || 0)
-            );
+            filteredListings.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
             break;
-
         case 'quantity-high':
-            filteredListings.sort(
-                (a, b) => Number(b.quantity || 0) - Number(a.quantity || 0)
-            );
+            filteredListings.sort((a, b) => Number(b.quantity || 0) - Number(a.quantity || 0));
             break;
-
         default:
-            filteredListings.sort(
-                (a, b) =>
-                    new Date(b.created_at || 0) -
-                    new Date(a.created_at || 0)
-            );
+            filteredListings.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     }
 
     displayListings(filteredListings);
-
-    resultsCount.textContent =
-        `Showing ${filteredListings.length} of ${allListings.length} chicken listing${allListings.length === 1 ? '' : 's'}`;
+    resultsCount.textContent = `Showing ${filteredListings.length} of ${allListings.length} chicken listing${allListings.length === 1 ? '' : 's'}`;
 }
-
 
 function displayListings(listings) {
     listingsContainer.innerHTML = '';
@@ -209,9 +152,7 @@ function displayListings(listings) {
         const sellerInitial = sellerName.trim().charAt(0).toUpperCase() || 'F';
         const sellerAvatar = `
             <div class="seller-avatar" role="img" aria-label="Seller ${escapeHTML(sellerName)}">
-               <span class="listing-availability">
-    ${escapeHTML(listing.status || 'Available')}
-</span>
+                <span aria-hidden="true">${escapeHTML(sellerInitial)}</span>
                 ${sellerImage ? `<img src="${escapeHTML(sellerImage)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
             </div>
         `;
