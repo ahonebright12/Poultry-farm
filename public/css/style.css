@@ -3582,6 +3582,247 @@ h2 {
 
 }
 
+.marketplace-page .marketplace-main {
+    background: #f7f5fc;
+}
+
+.marketplace-page .marketplace-intro {
+    margin-bottom: 38px;
+    padding: 42px clamp(20px, 4vw, 48px);
+    box-shadow: 0 12px 32px rgba(50, 16, 128, 0.06);
+}
+
+.marketplace-page .marketplace-intro p {
+    margin: 0 0 24px;
+}
+
+.marketplace-page .marketplace-search {
+    border: 1px solid rgba(50, 16, 128, 0.08);
+}
+
+.marketplace-page .marketplace-search input:focus-visible,
+.marketplace-page .marketplace-search button:focus-visible,
+.marketplace-page .marketplace-filter-panel input:focus-visible,
+.marketplace-page .marketplace-filter-panel select:focus-visible,
+.marketplace-page .clear-filters-btn:focus-visible,
+.marketplace-page .sell-link:focus-visible,
+.marketplace-page .view-listing-btn:focus-visible {
+    outline: 2px solid var(--purple);
+    outline-offset: 2px;
+}
+
+.marketplace-page .marketplace-heading {
+    margin-bottom: 18px;
+}
+
+.marketplace-page .marketplace-filter-panel {
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--white);
+    box-shadow: 0 6px 20px rgba(50, 16, 128, 0.04);
+}
+
+.marketplace-page .marketplace-filter-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.marketplace-page .marketplace-filter-heading h3 {
+    margin: 0 0 5px;
+    color: var(--ink);
+    font-size: 16px;
+}
+
+.marketplace-page .marketplace-filter-heading p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.marketplace-page .clear-filters-btn {
+    flex: 0 0 auto;
+    padding: 9px 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--white);
+    color: var(--purple);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.marketplace-page .clear-filters-btn:hover {
+    border-color: var(--purple);
+    background: var(--lavender);
+}
+
+.marketplace-page .marketplace-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 14px;
+}
+
+.marketplace-page .marketplace-filter-grid label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 7px;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.marketplace-page .marketplace-filter-grid input,
+.marketplace-page .marketplace-filter-grid select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13px;
+}
+
+.marketplace-page .marketplace-filter-grid input::placeholder {
+    color: #9698aa;
+}
+
+.marketplace-page .marketplace-results-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 22px 0 14px;
+}
+
+.marketplace-page .marketplace-results-bar p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.marketplace-page .marketplace-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    align-items: stretch;
+    gap: 18px;
+}
+
+.marketplace-page .marketplace-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(40, 30, 80, 0.05);
+}
+
+.marketplace-page .marketplace-card > img {
+    aspect-ratio: 16 / 10;
+}
+
+.marketplace-page .marketplace-card-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 16px;
+}
+
+.marketplace-page .listing-availability {
+    align-self: flex-start;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #e8f7ef;
+    color: #24734a;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.marketplace-page .marketplace-card-content h3 {
+    margin: 11px 0 4px;
+    font-size: 17px;
+}
+
+.marketplace-page .marketplace-card-content > p {
+    margin: 5px 0;
+    line-height: 1.45;
+}
+
+.marketplace-page .marketplace-card-content > h4 {
+    margin: auto 0 12px;
+    padding-top: 15px;
+    color: var(--purple);
+    font-size: 19px;
+}
+
+.marketplace-page .view-listing-btn {
+    padding: 11px 12px;
+    border-radius: 9px;
+}
+
+.marketplace-page .marketplace-empty-state {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 42px 20px;
+    border: 1px dashed #d7d0e9;
+    border-radius: 16px;
+    background: var(--white);
+    text-align: center;
+}
+
+.marketplace-page .marketplace-empty-icon {
+    font-size: 36px;
+}
+
+.marketplace-page .marketplace-empty-state h3,
+.marketplace-page .marketplace-empty-state p {
+    margin: 0;
+}
+
+@media (max-width: 768px) {
+    .marketplace-page .marketplace-main {
+        padding: 22px 18px;
+    }
+
+    .marketplace-page .marketplace-intro {
+        margin-bottom: 28px;
+        padding: 34px 20px;
+    }
+
+    .marketplace-page .marketplace-filter-panel {
+        padding: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .marketplace-page .marketplace-main {
+        padding: 18px 14px;
+    }
+
+    .marketplace-page .marketplace-heading {
+        align-items: stretch;
+    }
+
+    .marketplace-page .marketplace-filter-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .marketplace-page .marketplace-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .marketplace-page .marketplace-search button {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+}
+
 /* =====================================
    CHICKLY Order WITH SHARED SIDEBAR
 ===================================== */
