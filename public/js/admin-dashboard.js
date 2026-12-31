@@ -1,5 +1,5 @@
 (() => {
-    const tokenKey = 'chickconnect_admin_token';
+    const tokenKey = 'chickly_admin_token';
 
     function escapeHTML(value) {
         return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -150,7 +150,7 @@
             user = data.user;
             if (!user || user.role !== 'admin') {
                 localStorage.removeItem(tokenKey);
-                localStorage.removeItem('chickconnect_admin_user');
+                localStorage.removeItem('chickly_admin_user');
                 window.location.replace('admin-login.html');
                 return;
             }
@@ -158,7 +158,7 @@
             console.error('Admin authorization error:', error);
             if (error.status === 401 || error.status === 403) {
                 localStorage.removeItem(tokenKey);
-                localStorage.removeItem('chickconnect_admin_user');
+                localStorage.removeItem('chickly_admin_user');
                 window.location.replace('admin-login.html');
                 return;
             }
@@ -166,12 +166,12 @@
             return;
         }
 
-        localStorage.setItem('chickconnect_admin_user', JSON.stringify(user));
+        localStorage.setItem('chickly_admin_user', JSON.stringify(user));
         showAdminName(user);
 
         document.getElementById('adminLogoutButton').addEventListener('click', () => {
             localStorage.removeItem(tokenKey);
-            localStorage.removeItem('chickconnect_admin_user');
+            localStorage.removeItem('chickly_admin_user');
             window.location.replace('admin-login.html');
         });
         setCurrentNavigation();

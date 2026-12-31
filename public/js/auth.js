@@ -1,5 +1,5 @@
 
-// CHICKCONNECT AUTHENTICATION
+// CHICKLY AUTHENTICATION
 
 const registerForm = document.getElementById('registerForm');
 const loginForm = document.getElementById('loginForm');
@@ -143,9 +143,9 @@ if (loginForm) {
             const result = await readAuthResponse(response);
 
             // Save login information
-            localStorage.setItem('chickconnect_token', result.token);
+            localStorage.setItem('chickly_token', result.token);
             localStorage.setItem(
-                'chickconnect_user',
+                'chickly_user',
                 JSON.stringify(result.user)
             );
 

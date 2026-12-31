@@ -2,7 +2,7 @@
 
 
 
-const token = localStorage.getItem('chickconnect_token');
+const token = localStorage.getItem('chickly_token');
 
 // =====================================
 // CHECK LOGIN
@@ -63,7 +63,7 @@ async function apiRequest(url, options = {}) {
 async function loadUserProfile() {
     try {
         const savedUser = JSON.parse(
-            localStorage.getItem('chickconnect_user') || 'null'
+            localStorage.getItem('chickly_user') || 'null'
         );
 
         if (savedUser) {
@@ -79,7 +79,7 @@ async function loadUserProfile() {
         displayUser(data.user);
 
         localStorage.setItem(
-            'chickconnect_user',
+            'chickly_user',
             JSON.stringify(data.user)
         );
 
@@ -88,8 +88,8 @@ async function loadUserProfile() {
     } catch (error) {
         console.error('Authentication error:', error);
 
-        localStorage.removeItem('chickconnect_token');
-        localStorage.removeItem('chickconnect_user');
+        localStorage.removeItem('chickly_token');
+        localStorage.removeItem('chickly_user');
 
         window.queueToast(
             error.message || 'Unable to verify your session. Please sign in again.',
@@ -524,8 +524,8 @@ const logoutBtn = document.getElementById('logoutBtn');
 if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
 
-        localStorage.removeItem('chickconnect_token');
-        localStorage.removeItem('chickconnect_user');
+        localStorage.removeItem('chickly_token');
+        localStorage.removeItem('chickly_user');
 
         window.location.replace('login.html');
     });

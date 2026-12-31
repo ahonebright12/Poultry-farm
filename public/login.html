@@ -5,25 +5,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | ChickConnect</title>
+    <title>Login | Chickly</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body class="auth-page">
 
     <header class="auth-navbar">
-        <a class="brand" href="#home" aria-label="ChickConnect home">
+        <a class="brand" href="index.html" aria-label="Chickly home">
             <img class="brand-logo" src="/images/chickly-logo.png" alt="">
         </a>
-
-        <a href="index.html" class="back-home">
-            Home
-        </a>
-
-        <a href="index.html#shop" class="nav-link">Shop</a>
-        <a href="index.html#farmers" class="nav-link">For Farmers</a>
-        <a href="index.html#buyers" class="nav-link">For Buyers</a>
-        <a href="index.html#about" class="nav-link">About Us</a>
+        <nav class="auth-nav-links" aria-label="Main navigation">
+            <a href="index.html" class="nav-link back-home">Home</a>
+            <a href="index.html#shop" class="nav-link">Shop</a>
+            <a href="index.html#farmers" class="nav-link">For Farmers</a>
+            <a href="index.html#buyers" class="nav-link">For Buyers</a>
+            <a href="index.html#about" class="nav-link">About Us</a>
+        </nav>
     </header>
 
     <main class="auth-section">
@@ -43,6 +41,8 @@
                         type="email"
                         id="email"
                         name="email"
+                        autocomplete="username"
+                        maxlength="254"
                         placeholder="Enter your email"
                         required
                     >
@@ -55,6 +55,7 @@
                             type="password"
                             id="password"
                             name="password"
+                            autocomplete="current-password"
                             placeholder="Enter your password"
                             required
                         >
@@ -68,7 +69,7 @@
                 </div>
 
                 <button type="submit" class="auth-button">
-                    Login to ChickConnect
+                    Login to Chickly
                 </button>
 
                 <p id="loginMessage" class="auth-message"></p>

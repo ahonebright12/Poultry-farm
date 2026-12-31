@@ -57,7 +57,6 @@ if (!jwtSecret || Buffer.byteLength(jwtSecret, 'utf8') < 32) {
 const loginRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
-    skip: () => process.env.NODE_ENV === 'development',
     standardHeaders: true,
     legacyHeaders: false,
     message: {
@@ -461,7 +460,7 @@ app.get('/api/status', async (req, res) => {
 
         res.json({
             success: true,
-            message: 'ChickConnect backend and database connected!'
+            message: 'Chickly backend and database connected!'
         });
     } catch (error) {
         res.status(500).json({
@@ -1034,7 +1033,7 @@ app.post('/api/auth/register', registrationRateLimiter, async (req, res) => {
 
         res.status(201).json({
             success: true,
-            message: 'Your ChickConnect account was created successfully!',
+            message: 'Your Chickly account was created successfully!',
             userId: result.insertId
         });
 
@@ -2079,7 +2078,7 @@ app.use((error, req, res, next) => {
 // START SERVER
 if (require.main === module) {
     app.listen(PORT, () => {
-        console.log(`ChickConnect running at http://localhost:${PORT}`);
+        console.log(`Chickly running at http://localhost:${PORT}`);
     });
 }
 

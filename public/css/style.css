@@ -3756,7 +3756,7 @@ h2 {
 
 .details-page .details-main{
     margin-left: 260px;
-    width: cal(100% - 260px);
+    width: calc(100% - 260px);
     min-height: 100vh;
     padding: 35px;
 }
@@ -4133,5 +4133,210 @@ h2 {
         font-size: 10px;
         text-align: center;
         white-space: nowrap;
+    }
+}
+
+
+/* =====================================
+   CHICKLY MARKETPLACE 2.0 FILTERS
+   Additive styles: existing marketplace design is preserved.
+===================================== */
+.marketplace-filter-panel {
+    margin: 0 0 18px;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(50, 16, 128, 0.04);
+}
+
+.marketplace-filter-heading,
+.marketplace-results-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.marketplace-filter-heading { margin-bottom: 16px; }
+.marketplace-filter-heading h3 { margin: 0 0 5px; color: var(--ink); font-size: 16px; }
+.marketplace-filter-heading p,
+.marketplace-results-bar p { margin: 0; color: var(--muted); font-size: 13px; }
+
+.marketplace-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.marketplace-filter-grid label { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.marketplace-filter-grid label span { color: var(--ink); font-size: 12px; font-weight: 700; }
+.marketplace-filter-grid select,
+.marketplace-filter-grid input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 11px;
+    color: var(--ink);
+    background: #fbfaff;
+    border: 1px solid #e6e0f3;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 12px;
+    outline: none;
+}
+.marketplace-filter-grid select:focus,
+.marketplace-filter-grid input:focus { border-color: #6825D9; box-shadow: 0 0 0 3px rgba(104, 37, 217, .09); }
+
+.clear-filters-btn {
+    border: 1px solid #ded2f5;
+    border-radius: 9px;
+    padding: 9px 13px;
+    background: #f6f1ff;
+    color: #6825D9;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.clear-filters-btn:hover { background: #eee5ff; }
+.marketplace-results-bar { margin: 18px 0 14px; }
+.marketplace-card .listing-availability {
+    display: inline-block;
+    margin-bottom: 9px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #e8f7ee;
+    color: #24734a;
+    font-size: 10px;
+    font-weight: 800;
+}
+.marketplace-card-content .listing-location { display: flex; align-items: center; gap: 5px; }
+.marketplace-empty-state {
+    grid-column: 1 / -1;
+    padding: 42px 20px;
+    text-align: center;
+    background: #fff;
+    border: 1px dashed #d9c9f3;
+    border-radius: 16px;
+}
+.marketplace-empty-icon { margin-bottom: 10px; font-size: 42px; }
+.marketplace-empty-state h3 { margin: 0 0 8px; color: var(--ink); }
+.marketplace-empty-state p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 1100px) {
+    .marketplace-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .marketplace-filter-panel { padding: 15px; }
+    .marketplace-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .marketplace-filter-heading { align-items: flex-start; }
+}
+@media (max-width: 420px) {
+    .marketplace-filter-grid { grid-template-columns: 1fr; }
+}
+
+
+/* =====================================
+   CHICKLY MARKETPLACE - DESIGN POLISH
+===================================== */
+
+/* Better filter panel */
+.marketplace-filter-panel {
+    background: linear-gradient(145deg, #ffffff, #fcfaff);
+    border: 1px solid rgba(104, 37, 217, 0.10);
+    box-shadow: 0 8px 25px rgba(50, 16, 128, 0.06);
+}
+
+.marketplace-filter-grid select,
+.marketplace-filter-grid input {
+    transition: 0.25s ease;
+}
+
+.marketplace-filter-grid select:hover,
+.marketplace-filter-grid input:hover {
+    border-color: #b99be9;
+}
+
+/* Better listing cards */
+.marketplace-card {
+    position: relative;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.marketplace-card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 15px 35px rgba(50, 16, 128, 0.13);
+}
+
+.marketplace-card > img {
+    transition: transform 0.4s ease;
+}
+
+.marketplace-card:hover > img {
+    transform: scale(1.035);
+}
+
+/* Better availability label */
+.marketplace-card .listing-availability {
+    letter-spacing: 0.4px;
+}
+
+/* Better price display */
+.marketplace-card-content h4 {
+    font-size: 21px;
+    font-weight: 800;
+}
+
+/* Better buttons */
+.view-listing-btn,
+.marketplace-search button,
+.sell-link {
+    transition: all 0.25s ease;
+}
+
+.view-listing-btn:hover,
+.marketplace-search button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 14px rgba(104, 37, 217, 0.18);
+}
+
+/* Results counter */
+.marketplace-results-bar {
+    padding: 5px 2px;
+}
+
+/* Empty search results */
+.marketplace-empty-state {
+    padding: 55px 20px;
+    box-shadow: 0 5px 20px rgba(50, 16, 128, 0.04);
+}
+
+/* Mobile improvements */
+@media (max-width: 600px) {
+    .marketplace-intro {
+        border-radius: 16px;
+        padding: 35px 18px;
+    }
+
+    .marketplace-search {
+        flex-direction: column;
+        gap: 8px;
+        padding: 9px;
+    }
+
+    .marketplace-search button {
+        width: 100%;
+    }
+
+    .marketplace-filter-heading {
+        flex-direction: column;
+    }
+
+    .clear-filters-btn {
+        align-self: flex-start;
+    }
+
+    .marketplace-card-content {
+        padding: 17px;
     }
 }

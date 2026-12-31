@@ -34,8 +34,8 @@ adminLoginForm.addEventListener('submit', async event => {
             throw new Error(data.message || `Sign in failed (HTTP ${response.status}).`);
         }
         if (!data.user || data.user.role !== 'admin') {
-            localStorage.removeItem('chickconnect_admin_token');
-            localStorage.removeItem('chickconnect_admin_user');
+            localStorage.removeItem('chickly_admin_token');
+            localStorage.removeItem('chickly_admin_user');
             adminLoginMessage.textContent = 'This account does not have administrator access.';
             return;
         }
@@ -43,8 +43,8 @@ adminLoginForm.addEventListener('submit', async event => {
             throw new Error('The server did not provide an administrator session.');
         }
 
-        localStorage.setItem('chickconnect_admin_token', data.token);
-        localStorage.setItem('chickconnect_admin_user', JSON.stringify(data.user));
+        localStorage.setItem('chickly_admin_token', data.token);
+        localStorage.setItem('chickly_admin_user', JSON.stringify(data.user));
         window.location.replace('admin-dashboard.html');
     } catch (error) {
         console.error('Admin sign-in error:', error);

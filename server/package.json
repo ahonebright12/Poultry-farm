@@ -1,7 +1,7 @@
 {
-  "name": "chickconnect-light-prototype",
+  "name": "chickly-light-prototype",
   "version": "1.0.0",
-  "description": "A light, responsive ChickConnect website prototype",
+  "description": "A light, responsive Chickly website prototype",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

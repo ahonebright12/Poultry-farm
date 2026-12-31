@@ -68,6 +68,57 @@
 
                 </div>
 
+                <!-- MARKETPLACE FILTERS: added without changing the existing layout -->
+                <div class="marketplace-filter-panel" aria-label="Filter chicken listings">
+                    <div class="marketplace-filter-heading">
+                        <div>
+                            <h3>Find the right chicken</h3>
+                            <p>Filter listings by type, location and price.</p>
+                        </div>
+                        <button type="button" id="clearFiltersBtn" class="clear-filters-btn">Clear filters</button>
+                    </div>
+
+                    <div class="marketplace-filter-grid">
+                        <label>
+                            <span>Chicken type</span>
+                            <select id="chickenTypeFilter">
+                                <option value="">All chicken types</option>
+                            </select>
+                        </label>
+
+                        <label>
+                            <span>Location</span>
+                            <select id="locationFilter">
+                                <option value="">All locations</option>
+                            </select>
+                        </label>
+
+                        <label>
+                            <span>Minimum price (FCFA)</span>
+                            <input type="number" id="minPriceInput" min="0" step="500" placeholder="e.g. 5000">
+                        </label>
+
+                        <label>
+                            <span>Maximum price (FCFA)</span>
+                            <input type="number" id="maxPriceInput" min="0" step="500" placeholder="e.g. 25000">
+                        </label>
+
+                        <label>
+                            <span>Sort listings</span>
+                            <select id="sortFilter">
+                                <option value="newest">Newest first</option>
+                                <option value="price-low">Price: Low to high</option>
+                                <option value="price-high">Price: High to low</option>
+                                <option value="quantity-high">Quantity: High to low</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="marketplace-results-bar">
+                    <p id="resultsCount" aria-live="polite">Loading listings...</p>
+                </div>
+
                 <div
                     id="listingsContainer"
                     class="marketplace-grid"

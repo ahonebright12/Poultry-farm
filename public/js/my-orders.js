@@ -1,6 +1,6 @@
 
 
-const token = localStorage.getItem('chickconnect_token');
+const token = localStorage.getItem('chickly_token');
 
 const ordersContainer = document.getElementById('ordersContainer');
 const logoutBtn = document.getElementById('logoutBtn');
@@ -231,7 +231,7 @@ async function deleteSelectedOrdersHandler() {
             });
             throw new Error(
                 response.status === 404
-                    ? 'The delete API is not active. Restart the ChickConnect server, then refresh this page.'
+                    ? 'The delete API is not active. Restart the Chickly server, then refresh this page.'
                     : `The server returned a webpage instead of a delete response (HTTP ${response.status}).`
             );
         }
@@ -277,8 +277,8 @@ function escapeHTML(value) {
 
 if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
-        localStorage.removeItem('chickconnect_token');
-        localStorage.removeItem('chickconnect_user');
+        localStorage.removeItem('chickly_token');
+        localStorage.removeItem('chickly_user');
 
         window.location.replace('login.html');
     });

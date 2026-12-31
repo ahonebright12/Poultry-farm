@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         sidebarContainer.innerHTML = await response.text();
 
         const savedUser = JSON.parse(
-            localStorage.getItem('chickconnect_user') || 'null'
+            localStorage.getItem('chickly_user') || 'null'
         );
         // Highlight the current page
         const currentPage = window.location.pathname.split('/').pop();
@@ -44,8 +44,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         const logoutButton = document.getElementById('logoutBtn');
 
         logoutButton.addEventListener('click', function () {
-            localStorage.removeItem('chickconnect_token');
-            localStorage.removeItem('chickconnect_user');
+            localStorage.removeItem('chickly_token');
+            localStorage.removeItem('chickly_user');
 
             window.location.replace('login.html');
         });

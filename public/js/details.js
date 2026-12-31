@@ -1,7 +1,7 @@
 
 
 
-const token = localStorage.getItem('chickconnect_token');
+const token = localStorage.getItem('chickly_token');
 
 if (!token) {
     window.location.replace('login.html');
@@ -339,8 +339,8 @@ const logoutBtn = document.getElementById('logoutBtn');
 
 if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
-        localStorage.removeItem('chickconnect_token');
-        localStorage.removeItem('chickconnect_user');
+        localStorage.removeItem('chickly_token');
+        localStorage.removeItem('chickly_user');
         window.location.replace('login.html');
     });
 }

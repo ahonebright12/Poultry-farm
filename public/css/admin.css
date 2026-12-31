@@ -480,7 +480,7 @@ body.admin-console {
     }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 600px) {
     .admin-layout {
         display: block;
     }

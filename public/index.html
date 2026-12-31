@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="ChickConnect connects chicken farmers with customers." />
-    <title>ChickConnect | Fresh Chicken, Direct from Farmers</title>
+    <meta name="description" content="Chickly connects chicken farmers with customers." />
+    <title>Chickly | Fresh Chicken, Direct from Farmers</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,13 +17,11 @@
 
   <body>
     <header class="site-header">
-      <a class="brand" href="#home" aria-label="ChickConnect home">
+      <a class="brand" href="#home" aria-label="Chickly home">
         <img class="brand-logo" src="/images/chickly-logo.png" alt="">
       </a>
 
-      <button type="button" class="menu-toggle" aria-label="Toggle navigation"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-menu"></use></svg></button>
-
-      <nav class="main-nav" aria-label="Main navigation">
+      <nav class="main-nav" id="main-navigation" aria-label="Main navigation">
         <a href="#home" class="nav-link active">Home</a>
         <a href="#shop" class="nav-link">Shop</a>
         <a href="#farmers" class="nav-link">For Farmers</a>
@@ -35,6 +33,13 @@
         <button type="button" class="icon-btn" aria-label="Search"><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-search"></use></svg></button>
        <a href="login.html" class="login">Login</a>
 <a href="register.html" class="register">Get Started</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="main-navigation"
+        ><svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-menu"></use></svg></button>
       </div>
     </header>
 
@@ -106,7 +111,7 @@
           <div class="section-heading">
             <div>
               <span class="kicker">Simple. Safe. Convenient.</span>
-              <h2>How ChickConnect Works</h2>
+              <h2>How Chickly Works</h2>
               <p>Getting fresh chicken is simple and secure.</p>
             </div>
             <a href="#about" class="text-link">Learn more <svg class="app-icon" aria-hidden="true"><use href="/icons.svg#icon-arrow-right"></use></svg></a>
@@ -281,7 +286,7 @@
             <span class="kicker">Grow your farm business</span>
             <h1>More customers.<br /><span>More opportunities.</span></h1>
             <p class="lead">
-              ChickConnect helps chicken farmers showcase their products, connect with buyers,
+              Chickly helps chicken farmers showcase their products, connect with buyers,
               and grow their businesses with confidence.
             </p>
             <ul class="check-list">
@@ -326,7 +331,7 @@
 
       <section class="page section-wrap" id="about">
         <div class="about-intro">
-          <span class="kicker">About ChickConnect</span>
+          <span class="kicker">About Chickly</span>
           <h1>Connecting chicken farmers<br /><span>to every customer.</span></h1>
           <p class="lead">
             We are building a trusted digital marketplace focused on making it easier for chicken
@@ -373,7 +378,7 @@
 
           <button type="button" class="btn btn-primary full-width" id="login-btn">Login</button>
           <p class="form-note" id="login-note">Prototype only — account login will be connected later.</p>
-          <p>New to ChickConnect? <a href="#signup">Create an account</a></p>
+          <p>New to Chickly? <a href="#signup">Create an account</a></p>
         </div>
       </section>
 
@@ -383,7 +388,7 @@
             <img class="brand-logo" src="/images/chickly-logo.png" alt="Chickly">
           </div>
           <h2>Create your account</h2>
-          <p>Join the ChickConnect community.</p>
+          <p>Join the Chickly community.</p>
 
           <label>
             Full name
@@ -425,7 +430,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 ChickConnect. All rights reserved.</span>
+        <span>© 2026 Chickly. All rights reserved.</span>
         <span>Made to support local chicken farmers.</span>
       </div>
     </footer>

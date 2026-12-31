@@ -1,4 +1,4 @@
-const profileToken = localStorage.getItem('chickconnect_token');
+const profileToken = localStorage.getItem('chickly_token');
 function renderProfileAvatars(user) {
     const name = String(user.full_name || 'C').trim();
     const initial = name.charAt(0).toUpperCase() || 'C';
@@ -28,7 +28,7 @@ function renderProfileAvatars(user) {
 window.renderProfileAvatars = renderProfileAvatars;
 
 try {
-    const savedUser = JSON.parse(localStorage.getItem('chickconnect_user') || 'null');
+    const savedUser = JSON.parse(localStorage.getItem('chickly_user') || 'null');
     if (savedUser) renderProfileAvatars(savedUser);
 } catch (error) {
     console.error('Unable to load the saved user profile:', error);
@@ -100,9 +100,9 @@ document.addEventListener('change', async event => {
             throw new Error('The server did not return the saved profile photo.');
         }
 
-        const savedUser = JSON.parse(localStorage.getItem('chickconnect_user') || '{}');
+        const savedUser = JSON.parse(localStorage.getItem('chickly_user') || '{}');
         const updatedUser = { ...savedUser, ...data.user };
-        localStorage.setItem('chickconnect_user', JSON.stringify(updatedUser));
+        localStorage.setItem('chickly_user', JSON.stringify(updatedUser));
         renderProfileAvatars(updatedUser);
         window.showToast(data.message || 'Profile photo updated.', 'success');
     } catch (error) {

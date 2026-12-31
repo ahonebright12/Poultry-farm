@@ -1,6 +1,6 @@
-# ChickConnect image storage and deployment
+# Chickly image storage and deployment
 
-ChickConnect uploads listing photos and profile photos through the Express API.
+Chickly uploads listing photos and profile photos through the Express API.
 Multer keeps each upload in memory, and the API streams it to Cloudinary; image
 files are not written to the app's local filesystem. The API stores Cloudinary
 HTTPS URLs in MySQL.
